@@ -1,0 +1,110 @@
+version: 1.1.0p1 (da5f2ad48@2026-08-26T19:55:21)
+
+main: server context initialized with 1 model contexts
+main: loading model
+srv    load_model: loading model '/app/models/qwen35.rknn'
+====> rknn3_find_devices
+device[0]: type=NATIVE, serial_id=native
+the device-id is not specified, use "native" as default!
+====> rknn3_init
+use specified core mask: 0x01
+====> rknn3_load_model_from_path
+rknn3_load_model_from_path success!
+use specified core mask: 0x01, core_num: 1
+====> rknn3_model_init
+rknn3_model_init success!
+====> rknn3_query RKNN3_QUERY_LLM_CONFIG
+llm_model_type = qwen3_5
+rope_cache_host_storage = 0
+====> rknn3_query RKNN3_QUERY_CORE_MEM_SIZE
+====> rknn3_create_mem
+Created user internal memory for core 0: size=5772800, virt_addr=0xffff2ab8c000
+====> rknn3_set_internal_mem
+rknn3_set_internal_mem success, set 1 internal memories
+load: printing all EOG tokens:
+load:   - 248044 ('<|endoftext|>')
+load:   - 248046 ('<|im_end|>')
+load:   - 248063 ('<|fim_pad|>')
+load:   - 248064 ('<|repo_name|>')
+load:   - 248065 ('<|file_sep|>')
+load: special tokens cache size = 33
+load: token to piece cache size = 1.7581 MB
+srv          init: initializing slots, n_slots = 1
+srv          init: n_ctx (scalar, shared by all slots): 1024
+srv          init: n_predict (scalar, shared by all slots): 48
+slot         init: id  0 | task -1 | new slot n_ctx_slot = 1024, n_predict_slot = 48
+Enable thinking? 0
+main: model loaded
+
+
+main: chat template, chat_template: 
+{%- set image_count = namespace(value=0) %}
+{%- set video_count = namespace(value=0) %}
+{%- macro render_content(content, do_vision_count, is_system_content=false) %}
+    {%- if content is string %}
+        {{- content }}
+    {%- elif content is iterable and content is not mapping %}
+        {%- for item in content %}
+            {%- if 'image' in item or 'image_url' in item or item.type == 'image' %}
+                {%- if is_system_content %}
+                    {{- raise_exception('System message cannot contain images.') }}
+                {%- endif %}
+                {%- if do_vision_count %}
+                    {%- set image_count.value = image_count.value + 1 %}
+                {%- endif %}
+                {%- if add_vision_id %}
+                    {{- 'Picture ' ~ image_count.value ~ ': ' }}
+                {%- endif %}
+                {{- '<|vision_start|><|image_pad|><|vision_end|>' }}
+            {%- elif 'video' in item or item.type == 'video' %}
+           
+...
+
+
+main: example_format: 
+'<|im_start|>system
+You are a helpful assistant<|im_end|>
+<|im_start|>user
+Hello<|im_end|>
+<|im_start|>assistant
+Hi there<|im_end|>
+<|im_start|>user
+How are you?<|im_end|>
+<|im_start|>assistant
+<think>
+'
+main: server is listening on http://0.0.0.0:8080 - starting the main loop
+bind_server: binding port with default address family
+srv  update_slots: all slots are idle
+srv    operator(): [operator(),113]request: GET /health 172.17.0.1 200
+srv    operator(): [operator(),113]request: GET /v1/models 172.17.0.1 200
+
+
+
+
+
+----------- recv /v1/chat/completions --------------
+{"model": "qwen3.5-0.8b", "messages": [{"role": "user", "content": "Name the capital city of France and a famous landmark there. Answer in one short sentence."}], "max_tokens": 48, "temperature": 0}
+
+----------------------------------------------------
+<|im_start|>user
+Name the capital city of France and a famous landmark there. Answer in one short sentence.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+
+----------------------------------------------------
+srv  params_from_: Chat format: PEG native (autoparser)
+init_rknn_sess token_inf.deque.clear
+slot init_rknn_se: id  0 | task 0 | init_rknn_sess: max_context_len = 1024 (slot 0)
+====> rknn3_session_init
+====> rknn3_session_set_callback
+slot launch_slot_: id  0 | task 0 | processing task
+slot update_slots: id  0 | task 0 | new prompt, n_ctx_slot = 1024, n_keep = 0, n_prompt_tokens = 30
+================== input token ========================
+E RKNN3: RKNPU wait failed: core 0 start_index 0 count 1
+E RKNN3: rknn3_executor_inference_task_chains failed, ret = -5
+E RKNN3: rknn3_run failed! ret=-5
+E RKNN3: forward_prefill_pingpong failed! logits.size() == 0!

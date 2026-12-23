@@ -1,6 +1,9 @@
 name: Build model images
 
 on:
+  workflow_run:
+    workflows: [Build RK3572 environment image]
+    types: [completed]
   workflow_dispatch:
     inputs:
       scope:
@@ -19,7 +22,7 @@ on:
         required: false
         default: all
         type: choice
-        options: [all, rk1820, rk1828]
+        options: [all, rk1820, rk1828, rk3572]
       quantization:
         description: "Quantization definition name for configuration scope"
         required: false
@@ -28,7 +31,7 @@ on:
       base_tag:
         description: "Environment image tag"
         required: true
-        default: env-latest
+        default: auto
         type: string
 
 permissions:
@@ -41,6 +44,7 @@ concurrency:
 
 jobs:
   discover:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.models.outputs.matrix }}
@@ -50,9 +54,9 @@ jobs:
         id: models
         shell: bash
         env:
-          BUILD_SCOPE: ${{ inputs.scope }}
+          BUILD_SCOPE: ${{ inputs.scope || 'all' }}
           INPUT_MODEL_ID: ${{ inputs.model_id }}
-          INPUT_PLATFORM: ${{ inputs.platform }}
+          INPUT_PLATFORM: ${{ inputs.platform || 'rk3572' }}
           INPUT_QUANTIZATION: ${{ inputs.quantization }}
         run: |
           set -euo pipefail
@@ -62,7 +66,7 @@ jobs:
             test -d "models/llm/$INPUT_MODEL_ID"
           fi
           if [[ "$BUILD_SCOPE" == "configuration" ]]; then
-            [[ "$INPUT_PLATFORM" =~ ^(all|rk1820|rk1828)$ ]]
+            [[ "$INPUT_PLATFORM" =~ ^(all|rk1820|rk1828|rk3572)$ ]]
             [[ "$INPUT_QUANTIZATION" =~ ^[a-z0-9][a-z0-9._-]*$ ]]
           fi
 
@@ -74,6 +78,7 @@ jobs:
             platform="${remainder%%/*}"
             quantization="${remainder##*/}"
             quantization="${quantization%.env}"
+            if [[ "$BUILD_SCOPE" == all && "$INPUT_PLATFORM" != all && "$platform" != "$INPUT_PLATFORM" ]]; then continue; fi
             if [[ "$BUILD_SCOPE" == "model" && "$model_id" != "$INPUT_MODEL_ID" ]]; then continue; fi
             if [[ "$BUILD_SCOPE" == "configuration" && ( "$model_id" != "$INPUT_MODEL_ID" || ( "$INPUT_PLATFORM" != "all" && "$platform" != "$INPUT_PLATFORM" ) || "$quantization" != "$INPUT_QUANTIZATION" ) ]]; then continue; fi
             entries="$(jq -c --arg model_id "$model_id" --arg platform "$platform" --arg quantization "$quantization" '. + [{model_id: $model_id, platform: $platform, quantization: $quantization}]' <<< "$entries")"
@@ -134,6 +139,14 @@ jobs:
             echo "embed_sha=$EMBED_SHA256"
             echo "toolkit_version=$RKNN3_TOOLKIT_VERSION"
             echo "model_alias=$MODEL_ALIAS"
+            echo "rope_file=${ROPE_FILE:-}"
+            echo "embed_ple_file=${EMBED_PLE_FILE:-}"
+            echo "embed_mmap=${EMBED_MMAP:-0}"
+            requested_tag='${{ inputs.base_tag }}'
+            if [[ -z "$requested_tag" || "$requested_tag" == auto ]]; then
+              if [[ '${{ matrix.platform }}' == rk3572 ]]; then requested_tag=env-rk3572-1.1.0; else requested_tag=env-latest; fi
+            fi
+            echo "base_tag=$requested_tag"
           } >> "$GITHUB_OUTPUT"
 
       - name: Download and verify model artifacts
@@ -142,6 +155,7 @@ jobs:
           MODEL_DOWNLOAD_TOKEN: ${{ secrets.MODEL_DOWNLOAD_TOKEN }}
         run: |
           set -euo pipefail
+          source "models/llm/${{ matrix.model_id }}/${{ matrix.platform }}/${{ matrix.quantization }}.env"
           mkdir -p models/.build
           download() {
             local url="$1" file="$2" sha="$3"
@@ -154,6 +168,16 @@ jobs:
           download "${{ steps.model.outputs.weight_url }}" "${{ steps.model.outputs.weight_file }}" "${{ steps.model.outputs.weight_sha }}"
           download "${{ steps.model.outputs.vocab_url }}" "${{ steps.model.outputs.vocab_file }}" "${{ steps.model.outputs.vocab_sha }}"
           download "${{ steps.model.outputs.embed_url }}" "${{ steps.model.outputs.embed_file }}" "${{ steps.model.outputs.embed_sha }}"
+
+          for name in ROPE EMBED_PLE; do
+            url_name="${name}_URL" file_name="${name}_FILE" sha_name="${name}_SHA256"
+            if [[ -n "${!file_name:-}" ]]; then
+              [[ "${!file_name}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]
+              [[ "${!sha_name:-}" =~ ^[a-f0-9]{64}$ ]]
+              test -n "${!url_name:-}"
+              download "${!url_name}" "${!file_name}" "${!sha_name}"
+            fi
+          done
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -170,12 +194,15 @@ jobs:
           platforms: linux/arm64
           push: true
           build-args: |
-            BASE_IMAGE=${{ steps.model.outputs.base_image }}:${{ inputs.base_tag }}
+            BASE_IMAGE=${{ steps.model.outputs.base_image }}:${{ steps.model.outputs.base_tag }}
             MODEL_ID=${{ matrix.model_id }}:${{ matrix.platform }}-${{ matrix.quantization }}
             MODEL_FILE=${{ steps.model.outputs.model_file }}
             WEIGHT_FILE=${{ steps.model.outputs.weight_file }}
             VOCAB_FILE=${{ steps.model.outputs.vocab_file }}
             EMBED_FILE=${{ steps.model.outputs.embed_file }}
+            ROPE_FILE=${{ steps.model.outputs.rope_file }}
+            EMBED_PLE_FILE=${{ steps.model.outputs.embed_ple_file }}
+            EMBED_MMAP=${{ steps.model.outputs.embed_mmap }}
             TARGET_PLATFORM=${{ matrix.platform }}
             QUANTIZATION=${{ matrix.quantization }}
             RKNN3_TOOLKIT_VERSION=${{ steps.model.outputs.toolkit_version }}
