@@ -1,0 +1,5 @@
+36f8916e666d8d9b9c339fdaea5149be79bd825eb5a42a62d50f42cce0873347
+<|im_end|>
+The capital of France is Paris, and a famous landmark there is the Eiffel Tower. {'completion_tokens': 25, 'prompt_tokens': 41, 'total_tokens': 66}
+1.487GiB / 3GiB
+running OOMKilled=false ExitCode=0

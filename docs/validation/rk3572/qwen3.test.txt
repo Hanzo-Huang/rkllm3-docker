@@ -1,0 +1,5 @@
+1a1c59925a617382c10ee0e3f58fa309a3ca863e893e3544a0d527925fa5ea93
+Traceback (most recent call last):
+  File "<stdin>", line 10, in <module>
+AssertionError: {'choices': [{'finish_reason': 'stop', 'index': 0, 'message': {'role': 'assistant', 'content': '<think>\n\n</think>\n\nParis'}}], 'created': 1798007644, 'model': 'qwen3-0.6b', 'system_fingerprint': 'b5166-24345353', 'object': 'chat.completion', 'usage': {'completion_tokens': 2, 'prompt_tokens': 30, 'total_tokens': 32}, 'id': 'chatcmpl-1xLEdWkEMPPinOZEIaSDmIctTxho0OZy', 'id_slot': 0, 'timings': {'prompt_n': 30, 'prompt_ms': 170.474, 'prompt_per_token_ms': 5.6824666666666666, 'prompt_per_second': 175.97991482572124, 'predicted_n': 2, 'predicted_ms': 10009.892, 'predicted_per_token_ms': 10009.892, 'predicted_per_second': 0.09990117775496479}}
+running OOMKilled=false ExitCode=0

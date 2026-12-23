@@ -5,3 +5,7 @@ models/**/*.weight
 models/**/*.bin
 models/**/*.gguf
 *.log
+
+/runtime/rk3572/
+
+/rk3572-test-results/

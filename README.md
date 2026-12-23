@@ -14,6 +14,8 @@ RKLLM3 Docker packages Rockchip's `rkllm3-server`, the matching RKNN3 v1.1.0 run
 > [!WARNING]
 > **Personal testing project:** This is not a stable release or a complete RKNN3 platform. Bugs, missing functions, API compatibility gaps, and breaking changes are expected. Verify everything on your own hardware before relying on it.
 
+**RK3572:** [Native runtime, Gemma 4 validation, and Docker usage](docs/rk3572.md).
+
 **Start here:** [Quick Start](#quick-start) · [Use Your Own Model](#use-your-own-model) · [Development](#development)
 
 ## Quick Start

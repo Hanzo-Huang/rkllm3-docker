@@ -68,6 +68,7 @@ jobs:
 
           entries='[]'
           while IFS= read -r definition; do
+            if grep -qx ARTIFACT_SOURCE=build-server "$definition"; then continue; fi
             relative="${definition#models/llm/}"
             model_id="${relative%%/*}"
             remainder="${relative#*/}"

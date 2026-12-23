@@ -21,11 +21,25 @@ fi
 shift || true
 extra_args=("$@")
 
-if ! grep -q transfer_proxy3 /proc/net/unix 2>/dev/null; then
-    echo "RKNN3 host proxy is not visible." >&2
-    echo "Start rknn3.service on the host and run Docker with --network host." >&2
-    exit 1
-fi
+case "${RKNN3_TRANSPORT:-proxy}" in
+    proxy)
+        if ! grep -q transfer_proxy3 /proc/net/unix 2>/dev/null; then
+            echo "RKNN3 host proxy is not visible." >&2
+            echo "Start rknn3.service on the host and run Docker with --network host." >&2
+            exit 1
+        fi
+        ;;
+    native)
+        if [[ ! -c /dev/rknpu3 ]]; then
+            echo "Pass the RK3572 device to Docker with --device=/dev/rknpu3." >&2
+            exit 1
+        fi
+        ;;
+    *)
+        echo "RKNN3_TRANSPORT must be native or proxy." >&2
+        exit 1
+        ;;
+esac
 
 if [[ -n "${PARAMS_FILE:-}" ]]; then
     params_path="$(resolve_model_path "$PARAMS_FILE")"
@@ -60,6 +74,16 @@ if [[ -n "${EMBED_FILE:-}" ]]; then
     require_file "$embed_path"
     server_args+=(--embed "$embed_path")
 fi
+
+for pair in ROPE_FILE:--rope-tensor EMBED_PLE_FILE:--embed-ple; do
+    variable=${pair%%:*}
+    if [[ -n "${!variable:-}" ]]; then
+        artifact_path="$(resolve_model_path "${!variable}")"
+        require_file "$artifact_path"
+        server_args+=("${pair#*:}" "$artifact_path")
+    fi
+done
+[[ "${EMBED_MMAP:-0}" != 1 ]] || server_args+=(--embed-mmap)
 
 [[ -z "${MODEL_ALIAS:-}" ]] || server_args+=(--alias "$MODEL_ALIAS")
 [[ -z "${CORE_MASK:-}" ]] || server_args+=(--core-mask "$CORE_MASK")
