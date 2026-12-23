@@ -1,0 +1,20 @@
+{
+  "Id": "sha256:3ced4c86008c4b080ef657c37057714bbb88548ad823667fbd51aea6ca2d7e50",
+  "RepoDigests": [
+    "ghcr.io/hanzo-huang/rkllm3-docker/llm/gemma-4-e2b-it@sha256:3ced4c86008c4b080ef657c37057714bbb88548ad823667fbd51aea6ca2d7e50"
+  ],
+  "Architecture": "arm64",
+  "Os": "linux",
+  "RootFS": {
+    "Type": "layers",
+    "Layers": [
+      "sha256:a087c0179e19bb223d4bda556c1982180439a442c9f1fd19a4d4a7bc6d254c3b",
+      "sha256:f2ca5c9ec11811d7424dfddb132d1b78350bf23c677e0c9cde47a5cc9ec0f6cd",
+      "sha256:6a2811a89c1957bbf2ce91f1a4de17601d950b2107b4548cebd36fa1d6df5fed",
+      "sha256:70cb1fe40f68dd0b0c5a4a8fecd9933dc93c57c85a1b70e4fd6e714615a41cd8",
+      "sha256:6cfa4da261a3a9b977710a1d54d0b79a259e806b9fe23876d655f4c1d5d52b17",
+      "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+      "sha256:60ea45a173fc492d2f353fc623f66c0145ca39a7e7463e8a870871ce914c6758"
+    ]
+  }
+}

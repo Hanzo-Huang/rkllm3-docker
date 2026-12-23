@@ -1,0 +1,40 @@
+--- export_rknn.py
++++ export_rknn_prefill8.py
+@@ -22,8 +22,8 @@
+     rknn = RKNN(verbose=True)
+ 
+     llm_config = DEFAULT_RKNN_LLM_CONFIG.copy()
+-    llm_config['attention_config'][0]['kvcache_buffer_len'] = 8*1024
+-    llm_config['attention_config'][0]['max_position_embeddings'] = 8*1024
++    llm_config['attention_config'][0]['kvcache_buffer_len'] = 1024
++    llm_config['attention_config'][0]['max_position_embeddings'] = 1024
+     llm_config['attention_config'][0]['kvcache_dtype'] = 'Int4_to_F16' # 若有需要可开启kvcache量化
+     llm_config['attention_config'][0]['kvcache_store_method'] = 'GroupQuant'
+     llm_config['attention_config'][0]['kvcache_group_size'] = 16
+@@ -43,7 +43,7 @@
+             else:
+                 shape.append(dim.dim_value)
+         dynamic_shapes.append(shape)
+-    dynamic_shapes = [[[1, 128,], [1, 128], [1, 128]] + dynamic_shapes[3:], dynamic_shapes]
++    dynamic_shapes = [[[1, 8,], [1, 8], [1, 8]] + dynamic_shapes[3:], dynamic_shapes]
+     # dynamic_shapes = [dynamic_shapes]
+     print(f"onnx model dynamic input shapes: {dynamic_shapes}")
+ 
+@@ -60,7 +60,7 @@
+     if len(remain_output) != len(_model.graph.output):
+         del _model.graph.output[:]
+         _model.graph.output.extend(remain_output)
+-        _new_path = args.onnx_path[:-5] + '_rm_conv_statue_out.onnx'
++        _new_path = args.onnx_path[:-5] + '_rm_conv_statue_out_prefill8.onnx'
+         onnx.save(_model, _new_path)
+         args.onnx_path = _new_path
+     for node in _model.graph.node:
+@@ -90,7 +90,7 @@
+     else:
+         # Load model
+         print('--> Loading model')
+-        ret = rknn.load_llm(model=args.onnx_path, config=args.config, seq=[1,128])
++        ret = rknn.load_llm(model=args.onnx_path, config=args.config, seq=[1,8])
+ 
+         if ret != 0:
+             print('Load model failed!')

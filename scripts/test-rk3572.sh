@@ -5,6 +5,7 @@ image=${1:?Usage: scripts/test-rk3572.sh IMAGE}
 exec 9>/tmp/rk3572-llm-smoke.lock
 flock -n 9 || { echo 'Another LLM smoke test is running.' >&2; exit 1; }
 name="rk3572-llm-test-$$"
+api_address=${BIND_ADDRESS:-127.0.0.1}
 output=${OUTPUT_DIR:-"$PWD/rk3572-test-results/$(date +%Y%m%d-%H%M%S)"}
 mkdir -p "$output"
 restore_yolo=0
@@ -26,18 +27,18 @@ fi
 docker run -d --name "$name" --memory=3g --memory-swap=3g \
     --device=/dev/rknpu3 --device=/dev/dma_heap \
     -v /proc/device-tree/compatible:/proc/device-tree/compatible:ro \
-    -p 127.0.0.1:18080:8080 -e CORE_MASK=0x1 -e N_PREDICT=48 \
+    -p "$api_address:18080:8080" -e CORE_MASK=0x1 -e N_PREDICT=48 \
     -e TEMPERATURE=0 "$image"
 ready=0
 for _ in $(seq 1 180); do
-    if curl -fsS --max-time 2 http://127.0.0.1:18080/health > "$output/health.json" 2>/dev/null; then
+    if curl -fsS --max-time 2 "http://$api_address:18080/health" > "$output/health.json" 2>/dev/null; then
         ready=1; break
     fi
     [[ "$(docker inspect -f '{{.State.Running}}' "$name")" == true ]] || break
     sleep 1
 done
 [[ "$ready" == 1 ]] || { echo 'Model did not become ready.' >&2; exit 1; }
-curl -fsS --max-time 120 http://127.0.0.1:18080/v1/chat/completions \
+curl -fsS --max-time 120 "http://$api_address:18080/v1/chat/completions" \
     -H 'Content-Type: application/json' \
     -d '{"messages":[{"role":"user","content":"Name the capital city of France and a famous landmark there. Answer in one short sentence."}],"max_tokens":48,"temperature":0}' \
     > "$output/completion.json"

@@ -1,0 +1,19 @@
+{
+  "image": "ghcr.io/hanzo-huang/rkllm3-docker/llm/gemma-4-e2b-it:rk3572-w4a16",
+  "digest": "sha256:3ced4c86008c4b080ef657c37057714bbb88548ad823667fbd51aea6ca2d7e50",
+  "architecture": "linux/arm64",
+  "runtime_version": "1.1.0",
+  "server_version": "1.1.0p1",
+  "source_commit": "838af13c79e699f6905025d4ca35ce09f3532950",
+  "workflow": "https://github.com/Hanzo-Huang/rkllm3-docker/actions/runs/51269585503",
+  "publication": "success",
+  "public": true,
+  "online_board_test": "pass",
+  "board": "192.168.20.123",
+  "transport": "Ethernet, OCI cache verified against published GHCR manifest and blobs",
+  "container_memory": "1.442 GiB",
+  "completion_tokens": 25,
+  "decode_tokens_per_second": 8.772834042105217,
+  "isolated_npu_test": true,
+  "yolo_restored": true
+}

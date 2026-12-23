@@ -38,3 +38,11 @@ Published model images use:
 ```text
 ghcr.io/<owner>/<repo>/<model-kind>/<model-id>:<platform>-<quantization>
 ```
+
+## RK3572 native packages
+
+RK3572 definitions use `ARTIFACT_SOURCE=build-server`, filenames, and
+SHA-256 checksums. The **Publish RK3572 model** workflow reads the converted
+files on Seeed-Dev and publishes them directly to GHCR, sharing the native
+environment image layers. The RK182x URL-based workflow skips these
+definitions. See [RK3572 usage and validation](../docs/rk3572.md).
