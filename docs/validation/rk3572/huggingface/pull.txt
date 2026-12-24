@@ -1,0 +1,18 @@
+ghcr.io/hanzo-huang/rkllm3-docker/llm/gemma-4-e2b-it@sha256:7b67bc59458d456695af3767baffa58134683064c2828c6767413987f61573e2: Pulling from hanzo-huang/rkllm3-docker/llm/gemma-4-e2b-it
+1d0ec1f7c4a7: Pulling fs layer
+cb10ddaaa73d: Pulling fs layer
+d8300c70d54d: Pulling fs layer
+b2d10733e476: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+1a62021d4fc4: Pulling fs layer
+b9811d015cc7: Pulling fs layer
+b9811d015cc7: Already exists
+1d0ec1f7c4a7: Already exists
+d8300c70d54d: Already exists
+cb10ddaaa73d: Already exists
+b2d10733e476: Already exists
+1a62021d4fc4: Already exists
+4f4fb700ef54: Already exists
+Digest: sha256:7b67bc59458d456695af3767baffa58134683064c2828c6767413987f61573e2
+Status: Downloaded newer image for ghcr.io/hanzo-huang/rkllm3-docker/llm/gemma-4-e2b-it@sha256:7b67bc59458d456695af3767baffa58134683064c2828c6767413987f61573e2
+ghcr.io/hanzo-huang/rkllm3-docker/llm/gemma-4-e2b-it@sha256:7b67bc59458d456695af3767baffa58134683064c2828c6767413987f61573e2
