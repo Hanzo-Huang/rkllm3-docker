@@ -1,0 +1,113 @@
+version: 1.1.0p1 (da5f2ad48@2026-08-26T19:55:21)
+
+main: server context initialized with 1 model contexts
+main: loading model
+srv    load_model: loading model '/app/models/gemma3-w8a16.rknn'
+====> rknn3_find_devices
+device[0]: type=NATIVE, serial_id=native
+the device-id is not specified, use "native" as default!
+====> rknn3_init
+use specified core mask: 0x01
+====> rknn3_load_model_from_path
+rknn3_load_model_from_path success!
+use specified core mask: 0x01, core_num: 1
+====> rknn3_model_init
+rknn3_model_init success!
+====> rknn3_query RKNN3_QUERY_LLM_CONFIG
+llm_model_type = gemma3_text
+rope_cache_host_storage = 1
+rope tensors loaded from safetensors (4 tensors):
+  [0] rope_cos_cache_0 layout=3 shape=[1,16,1,1024,16]  offset=808  size=524288
+  [1] rope_cos_cache_1 layout=3 shape=[1,16,1,1024,16]  offset=525096  size=524288
+  [2] rope_sin_cache_0 layout=3 shape=[1,16,1,1024,16]  offset=1049384  size=524288
+  [3] rope_sin_cache_1 layout=3 shape=[1,16,1,1024,16]  offset=1573672  size=524288
+====> rknn3_query RKNN3_QUERY_CORE_MEM_SIZE
+====> rknn3_create_mem
+Created user internal memory for core 0: size=2225664, virt_addr=0xffff55f8a000
+====> rknn3_set_internal_mem
+rknn3_set_internal_mem success, set 1 internal memories
+load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: printing all EOG tokens:
+load:   - 1 ('<eos>')
+load:   - 106 ('<end_of_turn>')
+load:   - 212 ('</s>')
+load: special tokens cache size = 6414
+load: token to piece cache size = 1.9446 MB
+srv          init: initializing slots, n_slots = 1
+srv          init: n_ctx (scalar, shared by all slots): 1024
+srv          init: n_predict (scalar, shared by all slots): 48
+slot         init: id  0 | task -1 | new slot n_ctx_slot = 1024, n_predict_slot = 48
+Enable thinking? 0
+main: model loaded
+
+
+main: chat template, chat_template: 
+{{ bos_token }}
+{%- if messages[0]['role'] == 'system' -%}
+    {%- if messages[0]['content'] is string -%}
+        {%- set first_user_prefix = messages[0]['content'] + '
+
+' -%}
+    {%- else -%}
+        {%- set first_user_prefix = messages[0]['content'][0]['text'] + '
+
+' -%}
+    {%- endif -%}
+    {%- set loop_messages = messages[1:] -%}
+{%- else -%}
+    {%- set first_user_prefix = "" -%}
+    {%- set loop_messages = messages -%}
+{%- endif -%}
+{%- for message in loop_messages -%}
+    {%- if (message['role'] == 'user') != (loop.index0 % 2 == 0) -%}
+        {{ raise_exception("Conversation roles must alternate user/assistant/user/assistant/...") }}
+    {%- endif -%}
+    {%- if (message['role'] == 'assistant') -%}
+        {%- set role = "model" -%}
+    {%- else -%}
+        {%- set role = message['role'] -%}
+    {%- endif -%}
+    {{ '<start_of_turn>' + role + '
+' + (first_user_prefix if loop.first else "") }}
+    {%- if message['content'] is string -%}
+        {{ message['cont
+...
+
+
+main: example_format: 
+'<start_of_turn>user
+You are a helpful assistant
+
+Hello<end_of_turn>
+<start_of_turn>model
+Hi there<end_of_turn>
+<start_of_turn>user
+How are you?<end_of_turn>
+<start_of_turn>model
+'
+main: server is listening on http://0.0.0.0:8080 - starting the main loop
+bind_server: binding port with default address family
+srv  update_slots: all slots are idle
+srv    operator(): [operator(),113]request: GET /health 172.17.0.1 200
+srv    operator(): [operator(),113]request: GET /v1/models 172.17.0.1 200
+
+
+
+
+
+----------- recv /v1/chat/completions --------------
+{"model": "gemma-3-270m-it", "messages": [{"role": "user", "content": "Name the capital city of France and a famous landmark there. Answer in one short sentence."}], "max_tokens": 48, "temperature": 0}
+
+----------------------------------------------------
+<start_of_turn>user
+Name the capital city of France and a famous landmark there. Answer in one short sentence.<end_of_turn>
+<start_of_turn>model
+
+----------------------------------------------------
+srv  params_from_: Chat format: PEG native (autoparser)
+init_rknn_sess token_inf.deque.clear
+slot init_rknn_se: id  0 | task 0 | init_rknn_sess: max_context_len = 1024 (slot 0)
+E RKNN3: RKNPU wait failed: core 0 start_index 0 count 1
+E RKNN3: rknn3_executor_inference_task_chains failed, ret = -5
+E RKNN3: rknn3_run failed! ret=-5
+E RKNN3: forward failed! logits.size() == 0!
