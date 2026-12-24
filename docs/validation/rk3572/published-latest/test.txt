@@ -1,0 +1,8 @@
+cv-api-rk3572
+822883a39edf5414afe8f70750457262f9f684818de381227a8cc5dbbfd31c9b
+<|im_end|>
+The capital of France is Paris, and a famous landmark there is the Eiffel Tower.
+{'completion_tokens': 25, 'prompt_tokens': 41, 'total_tokens': 66}
+1.463GiB / 3GiB
+PASS. Results: /home/hanzo/rk3572-llm/results/published-latest
+cv-api-rk3572

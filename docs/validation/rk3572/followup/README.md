@@ -34,13 +34,15 @@ The new image digest is
 Its image config changed; its filesystem layers are the same as the previously
 board-tested published image.
 
-Pulling the new digest on the board failed before download with a GHCR
-connection reset. Seeed-Dev also failed HTTPS handshakes to GHCR at this time.
-The new digest therefore has not yet passed a board retest. The earlier published
-digest remains installed on the board. No failed Qwen/Gemma3 model was published.
+Initial pulls failed with a GHCR connection reset; connectivity subsequently
+recovered. The board pulled the exact new digest from GHCR successfully,
+reusing all seven cached filesystem layers. An isolated inference test of
+that exact digest then passed: 25 generated tokens, a complete Paris/Eiffel
+Tower answer, 8.70 decode tokens/s, and 1.463 GiB container RAM usage.
+The model tag on the board now points to the new digest. YOLO was restored
+afterward. Evidence is in `../published-latest/`.
 
-The installed earlier published digest passed another isolated API test after
-all these failures: 25 generated tokens, a complete Paris/Eiffel Tower answer,
-and 1.445 GiB container RAM usage. See `published-final-cached.*` for evidence.
-The YOLO service was restored afterward. This test does not substitute for
-pulling and retesting the new image digest once registry connectivity returns.
+The installed earlier published digest also passed another isolated API test
+after the failed-model diagnostics: 25 generated tokens and 1.445 GiB RAM.
+See `published-final-cached.*` for that earlier retest's evidence.
+No failed Qwen/Gemma3 model was published.
