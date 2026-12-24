@@ -47,7 +47,7 @@ jobs:
           [[ "$QUANTIZATION_FILTER" =~ ^[a-z0-9][a-z0-9._-]*$ ]]
           entries='[]'
           while IFS= read -r definition; do
-            grep -qx 'ARTIFACT_SOURCE=build-server' "$definition" || continue
+            grep -qx 'ARTIFACT_SOURCE=huggingface' "$definition" || continue
             grep -qx 'VALIDATION_STATUS=passed' "$definition" || continue
             relative=${definition#models/llm/}
             model_id=${relative%%/*}
@@ -65,22 +65,21 @@ jobs:
     needs: discover
     if: needs.discover.outputs.count != '0'
     name: ${{ matrix.model_id }} rk3572-${{ matrix.quantization }}
-    runs-on: [self-hosted, Linux, X64, rk3572-publisher]
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - name: Publish verified model with shared runtime layers
+      - name: Download pinned Hugging Face artifacts and publish shared-layer image
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}
           BASE_TAG: ${{ inputs.base_tag || format('env-rk3572-{0}', github.event.workflow_run.head_sha) }}
-          ARTIFACT_ROOT: /home/ae/hanzos_workspace/rk3572-llm/deploy
           MODEL_ID: ${{ matrix.model_id }}
           QUANTIZATION: ${{ matrix.quantization }}
         run: bash scripts/publish-rk3572-model.sh

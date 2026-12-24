@@ -68,7 +68,8 @@ jobs:
 
           entries='[]'
           while IFS= read -r definition; do
-            if grep -qx ARTIFACT_SOURCE=build-server "$definition"; then continue; fi
+            # RK3572 uses its native 1.1.x environment and dedicated publisher.
+            if [[ "$definition" == */rk3572/* ]]; then continue; fi
             relative="${definition#models/llm/}"
             model_id="${relative%%/*}"
             remainder="${relative#*/}"

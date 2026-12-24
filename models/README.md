@@ -41,8 +41,13 @@ ghcr.io/<owner>/<repo>/<model-kind>/<model-id>:<platform>-<quantization>
 
 ## RK3572 native packages
 
-RK3572 definitions use `ARTIFACT_SOURCE=build-server`, filenames, and
-SHA-256 checksums. The **Publish RK3572 model** workflow reads the converted
-files on Seeed-Dev and publishes them directly to GHCR, sharing the native
-environment image layers. The RK182x URL-based workflow skips these
-definitions. See [RK3572 usage and validation](../docs/rk3572.md).
+RK3572 definitions use `ARTIFACT_SOURCE=huggingface`, immutable `HF_REVISION`,
+and explicit `*_URL`, `*_FILE`, and `*_SHA256` fields. The **Publish RK3572
+model** workflow downloads them on a GitHub-hosted runner and builds an image
+from the native RKNN3 1.1.x environment, preserving shared runtime layers.
+`VALIDATION_STATUS=passed` is required. No build-server paths are part of the
+published model definition. The separate **Upload RK3572 model to Hugging Face**
+workflow uploads new converted files from Seeed-Dev using the `HF_TOKEN`
+Actions secret; its summary reports the revision to pin in the definition.
+The general RK182x workflow skips RK3572 definitions.
+See [RK3572 usage and validation](../docs/rk3572.md).
