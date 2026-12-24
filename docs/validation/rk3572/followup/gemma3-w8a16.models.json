@@ -1,0 +1,1 @@
+{"object":"list","data":[{"id":"gemma-3-270m-it","object":"model","created":1798077568,"owned_by":"rknn","meta":{"vocab_type":1,"n_vocab":262144,"n_ctx_train":-1,"n_embd":640,"n_params":0,"size":0}}]}

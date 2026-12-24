@@ -1,0 +1,1 @@
+{"object":"list","data":[{"id":"qwen3-0.6b","object":"model","created":1798078184,"owned_by":"rknn","meta":{"vocab_type":2,"n_vocab":151936,"n_ctx_train":-1,"n_embd":1024,"n_params":0,"size":0}}]}

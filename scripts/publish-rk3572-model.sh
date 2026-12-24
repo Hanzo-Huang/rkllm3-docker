@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
-: "${GHCR_TOKEN:?}" "${GHCR_USER:?}" "${GITHUB_REPOSITORY:?}" "${GITHUB_SHA:?}" "${RUNNER_TEMP:?}" "${ARTIFACT_DIR:?}"
-source models/llm/gemma-4-e2b-it/rk3572/w4a16.env
+: "${GHCR_TOKEN:?}" "${GHCR_USER:?}" "${GITHUB_REPOSITORY:?}" "${GITHUB_SHA:?}" "${RUNNER_TEMP:?}"
+model_id=${MODEL_ID:-gemma-4-e2b-it}
+quantization=${QUANTIZATION:-w4a16}
+[[ "$model_id" =~ ^[a-z0-9][a-z0-9._-]*$ ]]
+[[ "$quantization" =~ ^[a-z0-9][a-z0-9._-]*$ ]]
+source "models/llm/$model_id/rk3572/$quantization.env"
+[[ "${ARTIFACT_SOURCE:-}" == build-server ]]
+[[ "${VALIDATION_STATUS:-}" == passed ]] || { echo 'Model has not passed board validation.' >&2; exit 1; }
+[[ "${ARTIFACT_SUBDIR:-}" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]
+[[ "$RKNN3_TOOLKIT_VERSION" == 1.1.* ]]
+ARTIFACT_DIR="${ARTIFACT_ROOT:-$HOME/hanzos_workspace/rk3572-llm/deploy}/$ARTIFACT_SUBDIR"
 registry="ghcr.io/${GITHUB_REPOSITORY,,}"
 base="$registry:${BASE_TAG:-env-rk3572-1.1.0}"
-image="$registry/llm/gemma-4-e2b-it:rk3572-w4a16"
+image="$registry/llm/$model_id:rk3572-$quantization"
 work=$(mktemp -d "$RUNNER_TEMP/rk3572-publish.XXXXXX")
 cleanup() { rm -rf "$work"; }
 trap cleanup EXIT
@@ -15,30 +24,56 @@ printf '%s  %s\n' 0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cd
 tar -xzf "$work/crane.tar.gz" -C "$work" crane
 crane="$work/crane"
 printf '%s' "$GHCR_TOKEN" | "$crane" auth login ghcr.io --username "$GHCR_USER" --password-stdin
+"$crane" config "$base" --platform linux/arm64 > "$work/base-config.json"
+python3 - "$work/base-config.json" <<'CHECK_BASE'
+import json, sys
+with open(sys.argv[1]) as source:
+    config = json.load(source)
+env = dict(item.split('=', 1) for item in config['config'].get('Env', []))
+assert config['architecture'] == 'arm64' and config['os'] == 'linux'
+assert env.get('RKNN3_TRANSPORT') == 'native', 'RK3572 requires the native environment'
+assert env.get('RKNN3_RUNTIME_VERSION', '').startswith('1.1.'), 'This workflow requires RKNN3 1.1.x'
+CHECK_BASE
 files=()
 args=()
+layer_inputs=()
 for name in MODEL WEIGHT VOCAB EMBED ROPE EMBED_PLE; do
     file_var="${name}_FILE" sha_var="${name}_SHA256"
-    file=${!file_var} sha=${!sha_var}
+    file=${!file_var:-} sha=${!sha_var:-}
+    if [[ -z "$file" && ( "$name" == ROPE || "$name" == EMBED_PLE ) ]]; then
+        [[ -z "$sha" ]]
+        args+=(--env "$file_var=")
+        continue
+    fi
     [[ "$file" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]
     [[ "$sha" =~ ^[a-f0-9]{64}$ ]]
     printf '%s  %s\n' "$sha" "$ARTIFACT_DIR/$file" | sha256sum -c
     files+=("$file")
+    layer_inputs+=("$sha  $file")
     args+=(--env "$file_var=$file")
 done
-tar -C "$ARTIFACT_DIR" --sort=name --mtime=@0 --owner=0 --group=0 --mode='u=rw,go=r' \
-    --transform='s,^,app/models/,' -I "gzip -1" -cf "$work/model-layer.tar.gz" "${files[@]}"
-"$crane" mutate "$base" --platform linux/arm64 --append "$work/model-layer.tar.gz" \
-    "${args[@]}" --env "MODEL_ALIAS=$MODEL_ALIAS" --env "EMBED_MMAP=$EMBED_MMAP" \
-    --env CTX_SIZE=1024 --env N_PREDICT=48 --env TEMPERATURE=0 --env REASONING=off \
-    --env CORE_MASK=0x1 --env TARGET_PLATFORM=rk3572 --env QUANTIZATION=w4a16 \
+# The cache key includes member order and a version for the normalized tar format.
+cache_key=$(printf '%s\n' rk3572-layer-v1 "${layer_inputs[@]}" | sha256sum | cut -d ' ' -f 1)
+cache_dir="${ARTIFACT_ROOT:-$HOME/hanzos_workspace/rk3572-llm/deploy}/.image-cache"
+mkdir -p "$cache_dir"
+layer="$cache_dir/$cache_key.tar.gz"
+if [[ ! -f "$layer" || ! -f "$layer.sha256" ]] || ! sha256sum -c "$layer.sha256"; then
+    tar -C "$ARTIFACT_DIR" --sort=name --mtime=@0 --owner=0 --group=0 --mode='u=rw,go=r' \
+        --transform='s,^,app/models/,' -I "gzip -1" -cf "$work/model-layer.tar.gz" "${files[@]}"
+    mv "$work/model-layer.tar.gz" "$layer"
+    sha256sum "$layer" > "$layer.sha256"
+fi
+"$crane" mutate "$base" --platform linux/arm64 --append "$layer" \
+    "${args[@]}" --env "MODEL_ALIAS=$MODEL_ALIAS" --env "EMBED_MMAP=${EMBED_MMAP:-1}" \
+    --env "CTX_SIZE=${CTX_SIZE:-1024}" --env N_PREDICT=48 --env TEMPERATURE=0 --env REASONING=off \
+    --env CORE_MASK=0x1 --env TARGET_PLATFORM=rk3572 --env "QUANTIZATION=$quantization" \
     --env "RKNN3_TOOLKIT_VERSION=$RKNN3_TOOLKIT_VERSION" \
     --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
     --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-    --label io.rknn3.target.platform=rk3572 --label io.rknn3.quantization=w4a16 \
+    --label io.rknn3.target.platform=rk3572 --label "io.rknn3.quantization=$quantization" \
     --label "io.rknn3.toolkit.version=$RKNN3_TOOLKIT_VERSION" \
     --tag "$image-$GITHUB_SHA"
-"$crane" tag "$image-$GITHUB_SHA" rk3572-w4a16
+"$crane" tag "$image-$GITHUB_SHA" "rk3572-$quantization"
 "$crane" digest "$image-$GITHUB_SHA" | tee "$RUNNER_TEMP/rk3572-model.digest"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     printf 'Published `%s`\n\nDigest: `%s`\n' "$image" "$(cat "$RUNNER_TEMP/rk3572-model.digest")" >> "$GITHUB_STEP_SUMMARY"

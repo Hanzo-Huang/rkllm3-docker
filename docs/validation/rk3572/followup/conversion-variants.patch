@@ -1,0 +1,36 @@
+--- zoo/examples/functiongemma/python/export_rknn_rk3572.py
++++ gemma3-w8a16.py
+@@ -69,8 +69,9 @@
+     dynamic_input = [[[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1]],
+                         [[1, 128], [1, 128], [1, 128], [1, 128], [1, 128], [1]]]
+ 
++    my_config['llm_head'][0]['quantized_dtype'] = 'w8a16'
+     rknn.config(target_platform=args.platform, dynamic_input = dynamic_input,
+-                quantized_dtype='w4a16', quantized_algorithm='normal', quantized_method='group32',
++                quantized_dtype='w8a16', quantized_algorithm='normal', quantized_method='group32',
+                 llm_config=my_config,
+                 # profile_mode=True,
+                 )
+--- zoo/examples/functiongemma/python/export_rknn_rk3572.py
++++ gemma3-int4kv.py
+@@ -57,6 +57,7 @@
+         'attention_type'         : 'SlidingAttention',          # FullAttention, SlidingAttention
+         'position_embeddings_host_storage'     : True,
+     }
++    attn_config.update(kvcache_dtype='Int4_to_F16', kvcache_store_method='GroupQuant', kvcache_group_size=16, kvcache_residual_depth=64)
+     attention_config = []
+     attention_config.append(attn_sld_config)
+     attention_config.append(attn_config)
+--- zoo/examples/Qwen3/python/export_rknn_rk3572.py
++++ qwen3-w8a16.py
+@@ -28,8 +28,9 @@
+ 
+     # pre-process config
+     print('--> config model')
++    llm_config['llm_head'][0]['quantized_dtype'] = 'w8a16'
+     rknn.config(target_platform=args.platform, 
+-                quantized_dtype='w4a16', quantized_algorithm='normal', quantized_method='group32',llm_config=llm_config
++                quantized_dtype='w8a16', quantized_algorithm='normal', quantized_method='group32',llm_config=llm_config
+                 )
+     print('done')
+ 
