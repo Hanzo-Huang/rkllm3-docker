@@ -1,0 +1,32 @@
+name: Upload RK3572 model to Hugging Face
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rk3572-huggingface-upload
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, rk3572-publisher]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated Hub client
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/hf-upload-venv"
+          "$RUNNER_TEMP/hf-upload-venv/bin/pip" install 'huggingface_hub==1.30.0'
+      - name: Upload verified artifacts and original license
+        id: upload
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HOME: ${{ runner.temp }}/hf-upload-cache
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+          SOURCE_DIR: /home/ae/hanzos_workspace/rk3572-llm/deploy/gemma
+        run: '"$RUNNER_TEMP/hf-upload-venv/bin/python" scripts/upload-rk3572-huggingface.py'
+      - name: Remove temporary Hub client cache
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/hf-upload-cache" "$RUNNER_TEMP/hf-upload-venv"

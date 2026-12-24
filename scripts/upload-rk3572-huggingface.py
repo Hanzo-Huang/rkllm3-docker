@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Upload the board-validated Gemma package from an Actions runner to the Hub."""
+import hashlib
+import os
+import re
+from pathlib import Path
+
+from huggingface_hub import CommitOperationAdd, HfApi, hf_hub_download
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFINITION = ROOT / 'models/llm/gemma-4-e2b-it/rk3572/w4a16.env'
+REPO_ID = 'HanzoHuang/Gemma-4-E2B-it-RKNN3'
+UPSTREAM = 'google/gemma-4-E2B-it'
+UPSTREAM_REVISION = '4adf15748de9e1a0097b6274cee9c15836c41c37'
+PREFIX = 'RK3572/w4a16'
+
+
+def main():
+    token = os.environ['HF_TOKEN']
+    assert token, 'Configure the repository HF_TOKEN Actions secret.'
+    values = dict(line.split('=', 1) for line in DEFINITION.read_text().splitlines()
+                  if line and not line.startswith('#'))
+    assert values['VALIDATION_STATUS'] == 'passed'
+    assert values['RKNN3_TOOLKIT_VERSION'].startswith('1.1.')
+    source = Path(os.environ['SOURCE_DIR']).resolve(strict=True)
+    files = []
+    checksums = []
+    for name in ('MODEL', 'WEIGHT', 'VOCAB', 'EMBED', 'ROPE', 'EMBED_PLE'):
+        filename = values.get(name + '_FILE')
+        if not filename and name in ('ROPE', 'EMBED_PLE'):
+            continue
+        assert filename and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', filename)
+        path = source / filename
+        with path.open('rb') as stream:
+            actual = hashlib.file_digest(stream, 'sha256').hexdigest()
+        assert actual == values[name + '_SHA256'], filename
+        checksums.append(f'{actual}  {filename}\n')
+        files.append(CommitOperationAdd(path_in_repo=f'{PREFIX}/{filename}', path_or_fileobj=path))
+        print(f'Verified {filename}', flush=True)
+
+    api = HfApi(token=token)
+    # Preserve the original license/usage files from the exact source checkpoint.
+    upstream_files = api.list_repo_files(UPSTREAM, revision=UPSTREAM_REVISION)
+    license_files = [name for name in upstream_files
+                     if '/' not in name and (name.upper().startswith('LICENSE') or 'USE_POLICY' in name.upper())]
+    assert any(name.upper().startswith('LICENSE') for name in license_files), 'Upstream license missing'
+    for name in license_files:
+        path = hf_hub_download(UPSTREAM, name, revision=UPSTREAM_REVISION, token=token)
+        files.append(CommitOperationAdd(path_in_repo=name, path_or_fileobj=path))
+    files.extend([
+        CommitOperationAdd(path_in_repo='README.md', path_or_fileobj=ROOT / 'docs/huggingface/gemma-4-e2b-it-rknn3.md'),
+        CommitOperationAdd(path_in_repo=f'{PREFIX}/SHA256SUMS', path_or_fileobj=''.join(checksums).encode()),
+    ])
+    api.create_repo(REPO_ID, repo_type='model', private=False, exist_ok=True)
+    commit = api.create_commit(repo_id=REPO_ID, repo_type='model', operations=files,
+                               commit_message='Publish board-validated RK3572 W4A16 text artifacts')
+    revision = commit.oid
+    assert re.fullmatch(r'[0-9a-f]{40}', revision)
+    print(f'Published https://huggingface.co/{REPO_ID}/tree/{revision}/{PREFIX}', flush=True)
+    if output := os.environ.get('GITHUB_OUTPUT'):
+        with open(output, 'a') as target:
+            target.write(f'hf_revision={revision}\n')
+    if summary := os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(summary, 'a') as target:
+            target.write(f'Published https://huggingface.co/{REPO_ID}/tree/{revision}/{PREFIX}\n\n')
+            target.write(f'Pin model download URLs to revision `{revision}`.\n')
+
+
+if __name__ == '__main__':
+    main()
