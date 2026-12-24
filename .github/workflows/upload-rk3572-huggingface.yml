@@ -19,7 +19,7 @@ jobs:
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/hf-upload-venv"
           "$RUNNER_TEMP/hf-upload-venv/bin/pip" install 'huggingface_hub==1.30.0'
-      - name: Upload verified artifacts and original license
+      - name: Upload verified artifacts and license
         id: upload
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}

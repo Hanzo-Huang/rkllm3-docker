@@ -8,7 +8,7 @@ import time
 import httpx
 from pathlib import Path
 
-from huggingface_hub import CommitOperationAdd, HfApi, hf_hub_download
+from huggingface_hub import CommitOperationAdd, HfApi
 from huggingface_hub.errors import HfHubHTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,15 +56,11 @@ def main():
         print(f'Verified {filename}', flush=True)
 
     api = HfApi(token=token)
-    # Preserve the original license/usage files from the exact source checkpoint.
-    upstream_files = retry('Read upstream license listing', lambda: api.list_repo_files(UPSTREAM, revision=UPSTREAM_REVISION))
-    license_files = [name for name in upstream_files
-                     if '/' not in name and (name.upper().startswith('LICENSE') or 'USE_POLICY' in name.upper())]
-    assert any(name.upper().startswith('LICENSE') for name in license_files), 'Upstream license missing'
-    for name in license_files:
-        path = retry('Download upstream license', lambda: hf_hub_download(UPSTREAM, name, revision=UPSTREAM_REVISION, token=token))
-        files.append(CommitOperationAdd(path_in_repo=name, path_or_fileobj=path))
+    # The pinned Gemma 4 source model card declares Apache-2.0. It has no
+    # separate LICENSE file; include the canonical license and conversion notice.
     files.extend([
+        CommitOperationAdd(path_in_repo='LICENSE', path_or_fileobj=ROOT / 'docs/huggingface/LICENSE-2.0.txt'),
+        CommitOperationAdd(path_in_repo='NOTICE', path_or_fileobj=ROOT / 'docs/huggingface/gemma-4-NOTICE.txt'),
         CommitOperationAdd(path_in_repo='README.md', path_or_fileobj=ROOT / 'docs/huggingface/gemma-4-e2b-it-rknn3.md'),
         CommitOperationAdd(path_in_repo=f'{PREFIX}/SHA256SUMS', path_or_fileobj=''.join(checksums).encode()),
     ])

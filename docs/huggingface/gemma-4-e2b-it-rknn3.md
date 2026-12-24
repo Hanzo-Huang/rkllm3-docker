@@ -1,5 +1,5 @@
 ---
-license: gemma
+license: apache-2.0
 base_model: google/gemma-4-E2B-it
 pipeline_tag: text-generation
 tags:
@@ -33,4 +33,5 @@ Docker image:
 Run only one NPU workload at a time.
 
 [Docker instructions and validation evidence](https://github.com/Hanzo-Huang/rkllm3-docker/blob/main/docs/rk3572.md).
-The original Gemma license and usage-policy files are included unchanged.
+The source model declares Apache-2.0. The canonical license and a conversion
+notice are included.
