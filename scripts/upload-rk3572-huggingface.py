@@ -3,9 +3,13 @@
 import hashlib
 import os
 import re
+import time
+
+import httpx
 from pathlib import Path
 
 from huggingface_hub import CommitOperationAdd, HfApi, hf_hub_download
+from huggingface_hub.errors import HfHubHTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFINITION = ROOT / 'models/llm/gemma-4-e2b-it/rk3572/w4a16.env'
@@ -13,6 +17,19 @@ REPO_ID = 'HanzoHuang/Gemma-4-E2B-it-RKNN3'
 UPSTREAM = 'google/gemma-4-E2B-it'
 UPSTREAM_REVISION = '4adf15748de9e1a0097b6274cee9c15836c41c37'
 PREFIX = 'RK3572/w4a16'
+
+
+def retry(label, operation):
+    for attempt in range(1, 11):
+        try:
+            return operation()
+        except (httpx.TransportError, HfHubHTTPError) as error:
+            if isinstance(error, HfHubHTTPError) and error.response.status_code not in (408, 429) and error.response.status_code < 500:
+                raise
+            if attempt == 10:
+                raise
+            print(f'{label}: transient network failure, retry {attempt}/10', flush=True)
+            time.sleep(min(5 * attempt, 30))
 
 
 def main():
@@ -40,20 +57,21 @@ def main():
 
     api = HfApi(token=token)
     # Preserve the original license/usage files from the exact source checkpoint.
-    upstream_files = api.list_repo_files(UPSTREAM, revision=UPSTREAM_REVISION)
+    upstream_files = retry('Read upstream license listing', lambda: api.list_repo_files(UPSTREAM, revision=UPSTREAM_REVISION))
     license_files = [name for name in upstream_files
                      if '/' not in name and (name.upper().startswith('LICENSE') or 'USE_POLICY' in name.upper())]
     assert any(name.upper().startswith('LICENSE') for name in license_files), 'Upstream license missing'
     for name in license_files:
-        path = hf_hub_download(UPSTREAM, name, revision=UPSTREAM_REVISION, token=token)
+        path = retry('Download upstream license', lambda: hf_hub_download(UPSTREAM, name, revision=UPSTREAM_REVISION, token=token))
         files.append(CommitOperationAdd(path_in_repo=name, path_or_fileobj=path))
     files.extend([
         CommitOperationAdd(path_in_repo='README.md', path_or_fileobj=ROOT / 'docs/huggingface/gemma-4-e2b-it-rknn3.md'),
         CommitOperationAdd(path_in_repo=f'{PREFIX}/SHA256SUMS', path_or_fileobj=''.join(checksums).encode()),
     ])
-    api.create_repo(REPO_ID, repo_type='model', private=False, exist_ok=True)
-    commit = api.create_commit(repo_id=REPO_ID, repo_type='model', operations=files,
-                               commit_message='Publish board-validated RK3572 W4A16 text artifacts')
+    retry('Create model repository', lambda: api.create_repo(REPO_ID, repo_type='model', private=False, exist_ok=True))
+    commit = retry('Upload artifacts', lambda: api.create_commit(
+        repo_id=REPO_ID, repo_type='model', operations=files,
+        commit_message='Publish board-validated RK3572 W4A16 text artifacts'))
     revision = commit.oid
     assert re.fullmatch(r'[0-9a-f]{40}', revision)
     print(f'Published https://huggingface.co/{REPO_ID}/tree/{revision}/{PREFIX}', flush=True)
