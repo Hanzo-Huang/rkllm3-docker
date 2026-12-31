@@ -14,20 +14,22 @@ container, PCIe device passthrough or service restart is required.
 docker build -f docker/Dockerfile.host12 -t rkllm3:host12 .
 MODEL=MiniCPM5-1B
 ARTIFACTS=/absolute/path/to/verified/rk1820
-docker run --rm --network host -e PORT=18962 \
+docker run --rm --network host --device=/dev/dma_heap -e PORT=18962 \
   -v /usr/bin/rkllm3-server:/usr/bin/rkllm3-server:ro \
   -v /usr/lib/librknn3_api.so:/usr/lib/librknn3_api.so:ro \
   -v /usr/lib/librknn3_api_rkcp.so:/usr/lib/librknn3_api_rkcp.so:ro \
   -v "$ARTIFACTS:/app/models:ro" \
   -e MODEL_FILE="$MODEL.rknn" -e WEIGHT_FILE="$MODEL.weight" \
   -e VOCAB_FILE="$MODEL.tokenizer.gguf" -e EMBED_FILE="$MODEL.embed.bin" \
-  -e MODEL_ALIAS="$MODEL" -e REASONING=off -e CTX_SIZE=1024 rkllm3:host12
+  -e MODEL_ALIAS="$MODEL" -e REASONING=off -e REASONING_FORMAT=deepseek -e CTX_SIZE=1024 rkllm3:host12
 ```
 
 The launcher workflow tags each build with env-rk182x-host-1.2.0- followed
 by the full Git commit. New proxy model definitions require this tag in
 HOST_RUNTIME_TAG and VALIDATION_STATUS=passed before a model image build.
-Keep the same three runtime mounts for packaged models.
+Keep the DMA heap device and the same three runtime mounts for packaged models.
+For MiniCPM5-2B set MODEL=MiniCPM5-2B and select its 1.2.0 directory.
+The deepseek response format removed empty thinking tags during the voice probes.
 
 此镜像只包含启动脚本，运行时使用宿主机已安装的 1.2.0 服务和动态库。
 请核对加速卡型号、可用显存及模型版本。默认仅在本机监听，测试无需关闭其他服务。

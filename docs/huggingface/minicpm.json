@@ -26,5 +26,66 @@
         }
       }
     }
+  },
+  {
+    "model": "MiniCPM5-1B",
+    "family": "RKLLM",
+    "targets": {
+      "rk3576": {
+        "runtime": "1.3.1",
+        "inference": "passed",
+        "tools": "failed",
+        "files": {
+          "MiniCPM5-1B_RK3576_w8a8.rkllm": "4aded1a9d78151ad7c21fb9300a33ab8778921f647729731f0ded18ce1584323"
+        }
+      },
+      "rk3588": {
+        "runtime": "1.3.1",
+        "inference": "passed",
+        "tools": "failed",
+        "files": {
+          "MiniCPM5-1B_RK3588_w8a8.rkllm": "81f823c9335fa006f565918bf4827f06dabd77e0e456de2e9023ff21831c394b"
+        }
+      }
+    }
+  },
+  {
+    "model": "MiniCPM5-2B",
+    "family": "RKLLM",
+    "targets": {
+      "rk3576": {
+        "runtime": "1.3.1",
+        "inference": "passed",
+        "tools": "partial",
+        "files": {
+          "MiniCPM5-2B_RK3576_w8a8.rkllm": "da6fc03948628e08870ca7e4fe109d15056bf7d0994ad6d618a1976bfbf2aa55"
+        }
+      },
+      "rk3588": {
+        "runtime": "1.3.1",
+        "inference": "passed",
+        "tools": "partial",
+        "files": {
+          "MiniCPM5-2B_RK3588_w8a8.rkllm": "1c8d44cb0881cadb5f26c8650f4e2404fb50d61ba5a68a932bacd596a0b641d9"
+        }
+      }
+    }
+  },
+  {
+    "model": "MiniCPM5-2B",
+    "family": "RKNN3",
+    "targets": {
+      "rk1820": {
+        "runtime": "1.2.0",
+        "inference": "passed",
+        "tools": "synthetic_only",
+        "files": {
+          "MiniCPM5-2B.embed.bin": "5e720b334ed68a4949481837d004be9afdee9ef08c32cceb005d215b5dd82918",
+          "MiniCPM5-2B.rknn": "39c7c04ef94773915c1d95e190f82d08efb8291c311c78563a1d90bab4f17d42",
+          "MiniCPM5-2B.tokenizer.gguf": "237120eceff137ae3c21727946d195789848ecbdd604e7309b25dc66d60e8222",
+          "MiniCPM5-2B.weight": "6ae9a4c67b3f6c3d35a61008a98be1c9f2c3813681caaf2d323d43949ffb195c"
+        }
+      }
+    }
   }
 ]

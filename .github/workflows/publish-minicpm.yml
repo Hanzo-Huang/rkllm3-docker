@@ -6,7 +6,7 @@ on:
         description: Reviewed package
         type: choice
         required: true
-        options: [MiniCPM5-1B-RKNN3]
+        options: [MiniCPM5-1B-RKNN3, MiniCPM5-1B-RKLLM, MiniCPM5-2B-RKLLM, MiniCPM5-2B-RKNN3]
 permissions:
   contents: read
 concurrency:

@@ -12,6 +12,9 @@ SOURCES = {
     'MiniCPM5-1B': 'ac83f813ba7da263c51a9f3ec37c2072597e54af',
     'MiniCPM5-2B': 'd51d4c66ed6602a87bb6db31e61f0517e04cac22',
 }
+EXISTING = 'HanzoHuang/MiniCPM5-2B-RKNN3'
+PARENT = '61ec69bbf50536ded14c82fe094ef9ff61905acb'
+SUBDIR = 'RK1820/w4a16/'
 TARGETS = {
     'rk3576': ('RKLLM', '1.3.1', 'w8a8'),
     'rk3588': ('RKLLM', '1.3.1', 'w8a8'),
@@ -27,6 +30,8 @@ def prepare(manifest, source):
     repo = f'HanzoHuang/{name}-{family}'
     if not manifest['targets']:
         raise ValueError('Missing validated targets')
+    if repo == EXISTING and set(manifest['targets']) != {'rk1820'}:
+        raise ValueError('Only RK1820 is validated for the 2B update')
     operations = []
     for chip, result in manifest['targets'].items():
         engine, version, quant = TARGETS[chip]
@@ -57,8 +62,26 @@ def prepare(manifest, source):
     card = (DOCS / f'{name}-{family}.md').read_bytes()
     notice = f'OpenBMB {name} ({revision}), Apache License 2.0. Modified by quantization and conversion to {family} for Rockchip hardware.\n'
     for filename, data in [('README.md', card), ('NOTICE', notice.encode()), ('LICENSE', (DOCS / 'LICENSE-2.0.txt').read_bytes())]:
-        operations.append(CommitOperationAdd(path_in_repo=filename, path_or_fileobj=data))
+        path = SUBDIR + filename if repo == EXISTING else filename
+        operations.append(CommitOperationAdd(path_in_repo=path, path_or_fileobj=data))
     return repo, operations
+
+
+def publish(api, repo, operations):
+    if repo == EXISTING:
+        info = api.model_info(repo)
+        if info.sha != PARENT or any(f.rfilename.startswith(SUBDIR) for f in info.siblings):
+            raise RuntimeError('Existing model has changed, review before publishing')
+        if any(not op.path_in_repo.startswith(SUBDIR) for op in operations):
+            raise RuntimeError('Refusing changes outside the new RK1820 directory')
+        parent = PARENT
+    else:
+        if api.repo_exists(repo):
+            raise RuntimeError(f'Review existing repository before updating {repo}')
+        api.create_repo(repo, private=False)
+        parent = api.model_info(repo).sha
+    return api.create_commit(repo_id=repo, operations=operations, parent_commit=parent,
+                             commit_message='Publish board-tested MiniCPM artifacts')
 
 
 def main():
@@ -76,10 +99,7 @@ def main():
     if api.whoami()['name'] != 'HanzoHuang':
         raise RuntimeError('Publisher account mismatch')
     for repo, operations in jobs:
-        if api.repo_exists(repo):
-            raise RuntimeError(f'Review existing repository before updating {repo}')
-        api.create_repo(repo, private=False)
-        commit = api.create_commit(repo_id=repo, operations=operations, commit_message='Publish board-tested MiniCPM artifacts')
+        commit = publish(api, repo, operations)
         print(f'https://huggingface.co/{repo}/tree/{commit.oid}', flush=True)
 
 
