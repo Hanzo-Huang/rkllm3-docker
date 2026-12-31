@@ -10,7 +10,13 @@ source "models/llm/$model_id/rk3572/$quantization.env"
 [[ "${HF_REPO_ID:-}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$ ]]
 [[ "${HF_REVISION:-}" =~ ^[a-f0-9]{40}$ ]]
 [[ "${VALIDATION_STATUS:-}" == passed ]] || { echo 'Model has not passed board validation.' >&2; exit 1; }
-[[ "$RKNN3_TOOLKIT_VERSION" == 1.1.* ]]
+case "$RKNN3_TOOLKIT_VERSION" in
+    1.1.*) ;;
+    1.2.0)
+        [[ "$HOST_RUNTIME_TAG" =~ ^env-rk3572-host-1\.2\.0-[0-9a-f]{40}$ ]]
+        BASE_TAG=$HOST_RUNTIME_TAG ;;
+    *) echo "Unsupported RK3572 toolkit" >&2; exit 1 ;;
+esac
 registry="ghcr.io/${GITHUB_REPOSITORY,,}"
 base="$registry:${BASE_TAG:-env-rk3572-1.1.0}"
 image="$registry/llm/$model_id:rk3572-$quantization"
@@ -27,14 +33,14 @@ tar -xzf "$work/crane.tar.gz" -C "$work" crane
 crane="$work/crane"
 printf '%s' "$GHCR_TOKEN" | "$crane" auth login ghcr.io --username "$GHCR_USER" --password-stdin
 "$crane" config "$base" --platform linux/arm64 > "$work/base-config.json"
-python3 - "$work/base-config.json" <<'CHECK_BASE'
+python3 - "$work/base-config.json" "$RKNN3_TOOLKIT_VERSION" <<'CHECK_BASE'
 import json, sys
 with open(sys.argv[1]) as source:
     config = json.load(source)
 env = dict(item.split('=', 1) for item in config['config'].get('Env', []))
 assert config['architecture'] == 'arm64' and config['os'] == 'linux'
 assert env.get('RKNN3_TRANSPORT') == 'native', 'RK3572 requires the native environment'
-assert env.get('RKNN3_RUNTIME_VERSION', '').startswith('1.1.'), 'This workflow requires RKNN3 1.1.x'
+assert env.get('RKNN3_RUNTIME_VERSION') == sys.argv[2], 'Incompatible RK3572 runtime'
 CHECK_BASE
 files=()
 args=()

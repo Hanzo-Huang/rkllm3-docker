@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ ${1:-serve} == serve ]]; then
-  for file in /usr/bin/rkllm3-server /usr/lib/librknn3_api{,_rkcp}.so; do
+  backend=rkcp
+  if [[ $RKNN3_TRANSPORT == native ]]; then backend=native; fi
+  for file in /usr/bin/rkllm3-server /usr/lib/librknn3_api.so "/usr/lib/librknn3_api_$backend.so"; do
     [[ -s "$file" ]] || { echo "Missing host runtime mount $file" >&2; exit 1; }
   done
   version=$(/usr/bin/rkllm3-server --help 2>&1 | sed -n 's/^version: \([^ ]*\).*/\1/p')
@@ -10,6 +12,6 @@ if [[ ${1:-serve} == serve ]]; then
     exit 1
   }
   # Host networking exposes the proxy's abstract socket. Keep HTTP private.
-  export BIND_HOST=127.0.0.1
+  if [[ $RKNN3_TRANSPORT == proxy ]]; then export BIND_HOST=127.0.0.1; fi
 fi
 exec /app/docker-entrypoint.sh "$@"
