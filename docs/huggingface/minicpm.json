@@ -1,0 +1,30 @@
+[
+  {
+    "model": "MiniCPM5-1B",
+    "family": "RKNN3",
+    "targets": {
+      "rk3572": {
+        "runtime": "1.2.0",
+        "inference": "passed",
+        "tools": "failed",
+        "files": {
+          "MiniCPM5-1B.rknn": "f8154c2a4463cd895df9e123689c15fae935a37d4bb16e7e94295982950eb654",
+          "MiniCPM5-1B.weight": "c35c4c231e2df64f6d9b91debfebce48cd84979dacb695484a296cb910b7844a",
+          "MiniCPM5-1B.embed.bin": "5a93b589f0c5920021c95e04327c0771da2721d8eec2dd7ac1b283aa0d3b7df5",
+          "MiniCPM5-1B.tokenizer.gguf": "5cd70fa3c71a5aa2a1278f41268beb411854e0339b75bb369d29d2debde5be1e"
+        }
+      },
+      "rk1820": {
+        "runtime": "1.2.0",
+        "inference": "passed",
+        "tools": "failed",
+        "files": {
+          "MiniCPM5-1B.rknn": "88023f60dc18c0215e9d881f49b0d2264590950bbc8b82ecf0958ea91cd506fc",
+          "MiniCPM5-1B.weight": "99be425d23697673508f7373901d7dfe86c415b8db597d29ca963f0d8b1cef48",
+          "MiniCPM5-1B.embed.bin": "5a93b589f0c5920021c95e04327c0771da2721d8eec2dd7ac1b283aa0d3b7df5",
+          "MiniCPM5-1B.tokenizer.gguf": "5cd70fa3c71a5aa2a1278f41268beb411854e0339b75bb369d29d2debde5be1e"
+        }
+      }
+    }
+  }
+]
