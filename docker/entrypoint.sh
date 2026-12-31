@@ -60,7 +60,7 @@ require_file "$vocab_path"
 server_args=(
     -m "$model_path"
     --vocab "$vocab_path"
-    --host 0.0.0.0
+    --host "${BIND_HOST:-0.0.0.0}"
     --port "${PORT:-8080}"
 )
 

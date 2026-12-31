@@ -1,0 +1,11 @@
+# syntax=docker/dockerfile:1.7
+# Only the launcher is packaged. Bind the matching 1.2.0 userspace from the host.
+FROM python:3.11-slim-bookworm
+ARG TARGETARCH
+RUN test "$TARGETARCH" = arm64 && mkdir -p /app/models
+ENV RKNN3_TRANSPORT=proxy RKNN3_RUNTIME_VERSION=1.2.0 MODEL_DIR=/app/models PORT=8080
+WORKDIR /app
+COPY --chmod=755 docker/entrypoint.sh /app/docker-entrypoint.sh
+COPY --chmod=755 docker/host12.sh /app/host12.sh
+ENTRYPOINT ["/app/host12.sh"]
+CMD ["serve"]

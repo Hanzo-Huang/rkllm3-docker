@@ -116,6 +116,14 @@ jobs:
           done
           test -n "${RKNN3_TOOLKIT_VERSION:-}"
           test -n "${MODEL_ALIAS:-}"
+          if [[ $RKNN3_TOOLKIT_VERSION == 1.2.0 ]]; then
+            [[ $VALIDATION_STATUS == passed ]]
+            [[ $HOST_RUNTIME_TAG =~ ^env-rk182x-host-1\.2\.0-[0-9a-f]{40}$ ]]
+            echo "runtime_tag=$HOST_RUNTIME_TAG" >> "$GITHUB_OUTPUT"
+          elif [[ $RKNN3_TOOLKIT_VERSION != 1.1.0 ]]; then
+            echo "No compatible RK182x runtime mapping" >&2
+            exit 1
+          fi
 
           base_image="ghcr.io/${GITHUB_REPOSITORY,,}"
           image="$base_image/llm/${{ matrix.model_id }}"
@@ -172,7 +180,7 @@ jobs:
           platforms: linux/arm64
           push: true
           build-args: |
-            BASE_IMAGE=${{ steps.model.outputs.base_image }}:${{ inputs.base_tag }}
+            BASE_IMAGE=${{ steps.model.outputs.base_image }}:${{ steps.model.outputs.runtime_tag || inputs.base_tag }}
             MODEL_ID=${{ matrix.model_id }}:${{ matrix.platform }}-${{ matrix.quantization }}
             MODEL_FILE=${{ steps.model.outputs.model_file }}
             WEIGHT_FILE=${{ steps.model.outputs.weight_file }}

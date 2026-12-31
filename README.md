@@ -242,3 +242,5 @@ Use **Actions → Build model images** to build every definition, one model, or 
 ## Feedback
 
 Issues and test results are welcome in the GitHub repository. For RKNN3 conversion and runtime behavior, also consult Rockchip's [rknn3-toolkit](https://github.com/airockchip/rknn3-toolkit) and [rknn3-model-zoo](https://github.com/airockchip/rknn3-model-zoo).
+
+[RK182x host runtime 1.2.0 launcher](docs/rk182x-host12.md) uses read-only host mounts and a loopback listener.
