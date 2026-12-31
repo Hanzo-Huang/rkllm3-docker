@@ -16,6 +16,15 @@ two synthetic light requests returned the expected structured calls in
 and synthesis. No real devices were connected. Keep automatic control disabled
 until you validate your own intents and safeguards.
 
+### Device selection limits
+
+In a second test the packaged server correctly handled four explicit commands.
+It guessed Kitchen Light for “请开灯” with two lights available, and sometimes
+reported device states it could not observe. With a more restrictive prompt
+it avoided that guess but completed only three of six explicit commands.
+Require an independent device and action check. Ask for clarification when
+several devices match. Do not rely on a system prompt alone for authorization.
+
 ## 中文说明
 
 此目录提供针对 RK1820 单独转换的 MiniCPM5-2B W4A16 group32 模型，采用 Apache 2.0 许可。
@@ -23,3 +32,7 @@ until you validate your own intents and safeguards.
 请勿混用旧版文件。未在 RK1828 或 RK3572 上验证此模型。
 中英文模拟开灯请求及算术对照题均通过，延迟为单次本机 HTTP 请求耗时，不含语音识别和合成。
 未连接真实家居设备，请先验证实际意图和安全措施再开启自动控制。
+
+在后续测试中，模型对“请开灯”擅自选择了厨房灯，还会描述未经查询的设备状态。
+更严格的提示词避免了这次误调用，但六条明确指令只正确调用了三条。
+请独立校验目标设备和动作，存在歧义时先追问，不能只靠提示词授权。

@@ -10,6 +10,7 @@ tags: [rknn3, rk3572, rk1820, w4a16]
 Experimental W4A16 group32 text generation. These are separate conversions of
 [OpenBMB MiniCPM5-1B](https://huggingface.co/openbmb/MiniCPM5-1B/tree/ac83f813ba7da263c51a9f3ec37c2072597e54af)
 using RKNN3 Toolkit 1.2.0 and [Rockchip Model Zoo](https://github.com/airockchip/rknn3-model-zoo/tree/7f8c7d848448fa14cf16ba359ca98405c8bb94b5).
+The RK1820 exporter automatically selected W6A16 for the language head.
 Use RKLLM3 Server 1.2.0 and matching runtime libraries. Each directory contains
 the graph, weights, tokenizer, embedding table and SHA256SUMS. Verify all files
 in the selected directory with `sha256sum -c SHA256SUMS`.
@@ -37,4 +38,5 @@ See [RKLLM3 Docker](https://github.com/Hanzo-Huang/rkllm3-docker) for deployment
 校验 SHA256SUMS，并使用匹配的 RKNN3 和 RKLLM3 Server 1.2.0。
 两台设备均通过了简单的中英文问答、翻译和算术测试。RK3572 的旧版 1.1 组合在解码时出错。
 智能家居工具调用仍会生成错误参数，也可能在普通问答中误调用工具，不能用于无人值守的设备控制。
+RK1820 转换器自动将语言模型输出层设为 W6A16。
 原始模型由 OpenBMB 发布，量化转换保留 Apache 2.0 许可。
