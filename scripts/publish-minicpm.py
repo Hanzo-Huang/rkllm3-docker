@@ -75,6 +75,12 @@ def publish(api, repo, operations):
         if any(not op.path_in_repo.startswith(SUBDIR) for op in operations):
             raise RuntimeError('Refusing changes outside the new RK1820 directory')
         parent = PARENT
+    elif repo == 'HanzoHuang/MiniCPM5-2B-RKLLM' and api.repo_exists(repo):
+        # The first upload lost its runner after creating this empty repository.
+        parent = 'b7d16c08e7073732f042e3ecef809fbc56d21e3a'
+        info = api.model_info(repo)
+        if info.sha != parent or {item.rfilename for item in info.siblings} != {'.gitattributes'}:
+            raise RuntimeError('Interrupted release destination changed, review before resuming')
     else:
         if api.repo_exists(repo):
             raise RuntimeError(f'Review existing repository before updating {repo}')
