@@ -20,6 +20,58 @@ The ARM64 images bundle model files. Version 1.1.0 images include the server and
 
 ## Quick Start
 
+### Run MiniCPM5-1B on RK3572
+
+Run this on the RK3572 board with Docker and the NPU driver installed.
+The image includes the model. You can start it from any directory without
+cloning this repository, mounting files or setting environment variables.
+
+```bash
+docker run -d --pull=always \
+  --name minicpm5 --restart unless-stopped \
+  --device=/dev/rknpu3 --device=/dev/dma_heap \
+  -p 127.0.0.1:8080:8080 \
+  ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-1b:rk3572-w4a16
+```
+
+**First start requires internet access.** Each new container downloads
+about 7 MB from [Rockchip](https://github.com/airockchip/rknn3-toolkit/tree/141883c8e11b05ef4cca4a69d8a7572c4d855191/rknn3-runtime)
+and verifies SHA-256 before starting the server. Review the [RKNN SDK license](https://github.com/airockchip/rknn3-toolkit/blob/141883c8e11b05ef4cca4a69d8a7572c4d855191/LICENSE)
+before use. The container needs HTTPS access to raw.githubusercontent.com
+and a writable filesystem for setup. Restarts reuse the verified files.
+
+#### Check readiness and send a message
+
+The API listens on the board at `127.0.0.1:8080`. Run these commands on
+the same board. Wait for `{"status":"ok"}` before sending a message.
+If setup takes longer than expected, check `docker logs --tail 30 minicpm5`.
+
+```bash
+curl -fsS --retry 60 --retry-connrefused --retry-delay 2 http://127.0.0.1:8080/health
+```
+
+```bash
+curl -fsS http://127.0.0.1:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "MiniCPM5-1B",
+    "messages": [{"role": "user", "content": "中国的首都是哪里？只回答城市名称。"}],
+    "temperature": 0,
+    "max_tokens": 32,
+    "stream": false
+  }'
+```
+
+Look for `北京` in `choices[0].message.content`. The image defaults to
+`CORE_MASK=0x1`, `REASONING=off` and `REASONING_FORMAT=deepseek`.
+
+#### Stop or restart the same container
+
+Use `docker stop minicpm5` to stop it and `docker start minicpm5` to bring it
+back without downloading the runtime again. To upgrade an existing installation,
+remove the old container with `docker rm minicpm5` after stopping it, then
+repeat the run command. This creates a fresh container and downloads the runtime again.
+
 ### Run MiniCPM5-2B on RK1820 with runtime 1.2.0
 
 Use an ARM64 host with the RK1820 transfer proxy running and the 1.2.0 runtime files installed. This starts the packaged model on `127.0.0.1:18966`.
@@ -36,25 +88,7 @@ docker run --rm --network host --device=/dev/dma_heap \
 Check readiness with `curl -fsS http://127.0.0.1:18966/health`.
 For 1B, replace the image with `ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-1b:rk1820-w4a16`.
 
-### Run MiniCPM5-1B on RK3572
-
-On a board with the RK3572 NPU driver and Docker, run one command.
-
-```bash
-docker run -d --pull=always --name minicpm5 --restart unless-stopped \
-  --device=/dev/rknpu3 --device=/dev/dma_heap \
-  -p 127.0.0.1:8080:8080 \
-  ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-1b:rk3572-w4a16
-```
-
-The image includes the weights. On first start each new container downloads
-about 7 MB from [Rockchip](https://github.com/airockchip/rknn3-toolkit/tree/141883c8e11b05ef4cca4a69d8a7572c4d855191/rknn3-runtime)
-and verifies SHA-256 before starting the server. Review the [RKNN SDK license](https://github.com/airockchip/rknn3-toolkit/blob/141883c8e11b05ef4cca4a69d8a7572c4d855191/LICENSE)
-before use. The container needs HTTPS access to raw.githubusercontent.com
-and a writable filesystem for setup. Restarts reuse the verified files.
-Use `docker logs minicpm5` to check progress and `curl -fsS http://127.0.0.1:8080/health` to check readiness.
-
-The defaults are `CORE_MASK=0x1`, `REASONING=off` and `REASONING_FORMAT=deepseek`.
+### Run Gemma 4 on RK3572
 
 For Gemma 4 on RK3572, use the bundled 1.1.0 runtime.
 
