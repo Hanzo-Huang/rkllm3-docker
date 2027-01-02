@@ -31,7 +31,11 @@ MODEL_ALIAS=model-name
 
 The build workflow downloads every artifact into `models/.build/`, verifies its SHA-256 checksum, and copies it into a model-specific image based on the model-free runtime.
 
-The MiniCPM5-2B definitions intentionally reference the same weight, tokenizer, and embedding URLs for RK1820 and RK1828. Only the `.rknn` graph is target-specific.
+The original MiniCPM5-2B 1.1.0 definitions intentionally reference the same weight, tokenizer, and embedding URLs for RK1820 and RK1828. Only the `.rknn` graph is target-specific.
+
+MiniCPM5-1B on RK3572 and RK1820 and MiniCPM5-2B on RK1820 use
+`HOST_RUNTIME_TAG` for 1.2.0. The 2B RK1820 definition is
+`w4a16-1.2.0.env` to preserve the 1.1.0 image. See the [supported tags](../README.md#configured-model-images).
 
 Published model images use:
 
@@ -44,7 +48,7 @@ ghcr.io/<owner>/<repo>/<model-kind>/<model-id>:<platform>-<quantization>
 RK3572 definitions use `ARTIFACT_SOURCE=huggingface`, immutable `HF_REVISION`,
 and explicit `*_URL`, `*_FILE`, and `*_SHA256` fields. The **Publish RK3572
 model** workflow downloads them on a GitHub-hosted runner and builds an image
-from the native RKNN3 1.1.x environment, preserving shared runtime layers.
+from the matching native environment, preserving shared runtime layers.
 `VALIDATION_STATUS=passed` is required. No build-server paths are part of the
 published model definition. The separate **Upload RK3572 model to Hugging Face**
 workflow uploads new converted files from Seeed-Dev using the `HF_TOKEN`

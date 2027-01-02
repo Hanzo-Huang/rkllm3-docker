@@ -6,7 +6,7 @@ Run pre-converted RKNN3 LLM models on RK3572 boards and RK1820/RK1828 PCIe accel
 ![Platform](https://img.shields.io/badge/platform-Linux%20ARM64-blue)
 ![Project status](https://img.shields.io/badge/status-personal%20testing-orange)
 
-RKLLM3 Docker packages Rockchip's `rkllm3-server`, the matching RKNN3 v1.1.0 runtime, and pre-converted model artifacts into `linux/arm64` images. RK182x hosts run Rockchip's transfer proxy. RK3572 containers access `/dev/rknpu3` directly.
+The ARM64 images bundle model files. Version 1.1.0 images include the server and runtime. Version 1.2.0 images mount the matching server and libraries from the host. Choose the image for your chip and installed runtime in the [model table](#configured-model-images).
 
 > [!IMPORTANT]
 > This repository **runs and packages pre-converted RKNN3 models**. Model conversion is performed with Rockchip's RKNN3 toolchain before using this project.
@@ -20,27 +20,31 @@ RKLLM3 Docker packages Rockchip's `rkllm3-server`, the matching RKNN3 v1.1.0 run
 
 ## Quick Start
 
-### Run MiniCPM5-2B
+### Run MiniCPM5-2B on RK1820 with runtime 1.2.0
 
-The following image runs MiniCPM5-2B W4A16 on RK1820:
+Use an ARM64 host with the RK1820 transfer proxy running and the [1.2.0 runtime files](docs/rk182x-host12.md) installed. This starts the packaged model on `127.0.0.1:18966`.
 
 ```bash
-sudo docker run --rm -it \
-  --name rkllm3 \
-  --privileged \
-  --network host \
-  -v /dev:/dev \
-  ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-2b:rk1820-w4a16
+docker run --rm --network host --device=/dev/dma_heap \
+  -e BIND_HOST=127.0.0.1 -e PORT=18966 \
+  -v /usr/bin/rkllm3-server:/usr/bin/rkllm3-server:ro \
+  -v /usr/lib/librknn3_api.so:/usr/lib/librknn3_api.so:ro \
+  -v /usr/lib/librknn3_api_rkcp.so:/usr/lib/librknn3_api_rkcp.so:ro \
+  ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-2b:rk1820-w4a16-1.2.0
 ```
 
-> [!NOTE]
-> On RK1828, use the image tag `rk1828-w4a16`. Models compiled for RK1820 and RK1828 are not interchangeable.
+Check readiness with `curl -fsS http://127.0.0.1:18966/health`.
+For 1B, replace the image with `ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-1b:rk1820-w4a16`.
 
-The host must have the RKNN3 v1.1.0 package installed and `rknn3.service` running. See [Host Setup](#host-setup) for the one-time preparation.
+### Run MiniCPM5-1B on RK3572
+
+Follow the [native 1.2 launcher guide](docs/rk3572.md#native-12-launcher) for the read-only runtime mounts.
+Set `IMAGE=ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-1b:rk3572-w4a16` and add
+`-e REASONING_FORMAT=deepseek` to the Docker command to suppress empty thinking tags.
 
 ## Purpose
 
-Run pre-converted RKNN3 LLM models on RK3572 and RK1820/RK1828 in reproducible ARM64 containers. Each model image bundles the matching runtime, device-specific `.rknn` graph, shared weight file, tokenizer, embedding table, and HTTP server so it can be started with one Docker command.
+Run pre-converted RKNN3 LLM models on RK3572 and RK1820/RK1828 in reproducible ARM64 containers. Each model image includes the device-specific graph, weights, tokenizer and embedding table.
 
 ## What's Included
 
@@ -51,9 +55,11 @@ Run pre-converted RKNN3 LLM models on RK3572 and RK1820/RK1828 in reproducible A
 - SHA-256 verification for every downloaded model artifact
 - GitHub Actions workflows for environment and model images
 
-The RK182x runtime is extracted from Rockchip's Debian package. RK3572 uses checksum-verified native libraries from a pinned Rockchip SDK revision. Downloaded native libraries and Python wheels are not committed to this repository.
+For 1.1.0 images, the RK182x runtime is extracted from Rockchip's Debian package. RK3572 uses checksum-verified native libraries from a pinned Rockchip SDK revision. Downloaded native libraries and Python wheels are not committed to this repository.
 
 ## Bundled Versions
+
+These versions apply to the 1.1.0 images. The 1.2.0 launchers use host files as shown in [Quick Start](#quick-start).
 
 - RKNN3 runtime: `v1.1.0`
 - RKLLM3 server: `v1.1.0p1`
@@ -63,7 +69,9 @@ The Toolkit version used to convert each model is stored in its model definition
 
 ## Host Setup
 
-### Requirements
+### RK1820 and RK1828 with runtime 1.1.0
+
+For 1.2.0, use [Quick Start](#quick-start) and keep the installed 1.2.0 runtime.
 
 - A Linux ARM64 host connected to an RK1820 or RK1828 PCIe accelerator
 - Docker Engine with permission to access `/dev`
@@ -96,14 +104,16 @@ Images follow the same naming convention as `rkllm-docker`:
 ghcr.io/hanzo-huang/rkllm3-docker/<model-kind>/<model-id>:<platform>-<quantization>
 ```
 
-| LLM model | RK1820 W4A16 | RK1828 W4A16 | RK3572 W4A16 | Model repository |
+| Model and runtime | RK1820 W4A16 | RK1828 W4A16 | RK3572 W4A16 | Image ID |
 | --- | :---: | :---: | :---: | --- |
-| MiniCPM5-2B | ✅ | ✅ | — | [HanzoHuang/MiniCPM5-2B-RKNN3](https://huggingface.co/HanzoHuang/MiniCPM5-2B-RKNN3) |
-| Gemma 4 E2B IT (text) | — | — | ✅ | [GHCR package](https://github.com/Hanzo-Huang/rkllm3-docker/pkgs/container/rkllm3-docker%2Fllm%2Fgemma-4-e2b-it) |
+| [MiniCPM5-1B](https://huggingface.co/HanzoHuang/MiniCPM5-1B-RKNN3) · 1.2.0 | `rk1820-w4a16` | — | `rk3572-w4a16` | `minicpm5-1b` |
+| [MiniCPM5-2B](https://huggingface.co/HanzoHuang/MiniCPM5-2B-RKNN3/tree/main/RK1820/w4a16) · 1.2.0 | `rk1820-w4a16-1.2.0` | — | — | `minicpm5-2b` |
+| [MiniCPM5-2B](https://huggingface.co/HanzoHuang/MiniCPM5-2B-RKNN3) · 1.1.0 | `rk1820-w4a16` | `rk1828-w4a16` | — | `minicpm5-2b` |
+| [Gemma 4 E2B IT (text)](https://github.com/Hanzo-Huang/rkllm3-docker/pkgs/container/rkllm3-docker%2Fllm%2Fgemma-4-e2b-it) · 1.1.0 | — | — | `rk3572-w4a16` | `gemma-4-e2b-it` |
 
-The RK1820 and RK1828 `.rknn` files are device-specific. The W4A16 weight, tokenizer, and embedding files are shared by both images and stored once in the Hugging Face repository.
-
-Model image tags use `<platform>-<quantization>`. The model-free environment uses `env-latest`, the runtime version tag `1.1.0`, or an immutable commit tag.
+Use `ghcr.io/hanzo-huang/rkllm3-docker/llm/<image-id>:<tag>` with the exact tag above.
+The original 2B RK1820 and RK1828 packages share weights on 1.1.0 only.
+Keep the 1.2.0 files together and use the matching host runtime.
 
 Model licenses and usage restrictions are determined by their original authors. Review them before deployment or redistribution.
 
@@ -111,8 +121,11 @@ Model licenses and usage restrictions are determined by their original authors. 
 
 | Platform | Image | Status | Notes |
 | --- | --- | --- | --- |
-| RK1820 | `rk1820-w4a16` | Tested | Host-proxy path verified on the target board. |
-| RK1828 | `rk1828-w4a16` | Configured | Uses its device-specific `.rknn` graph. |
+| RK1820 | `minicpm5-1b:rk1820-w4a16` | Tested | 1.2.0 proxy, text inference passed. |
+| RK1820 | `minicpm5-2b:rk1820-w4a16-1.2.0` | Tested | 1.2.0 proxy, text and six synthetic tool checks passed. |
+| RK3572 | `minicpm5-1b:rk3572-w4a16` | Tested | Native 1.2.0, text inference passed. |
+| RK1820 | `minicpm5-2b:rk1820-w4a16` | Tested | Host-proxy path verified on the target board. |
+| RK1828 | `minicpm5-2b:rk1828-w4a16` | Configured | Uses its device-specific `.rknn` graph. |
 | RK3572 | `gemma-4-e2b-it:rk3572-w4a16` | Tested | Published GHCR image tested separately on the board using RKNN3 1.1.0. |
 
 All published images target `linux/arm64`. They do not perform RK182x inference on x86-64, macOS, or Windows hosts.
@@ -189,7 +202,11 @@ Additional server arguments can be appended after `serve`. See Rockchip's [`rkll
 │   └── entrypoint.sh
 ├── models/
 │   ├── README.md
+│   ├── llm/minicpm5-1b/
+│   │   ├── rk1820/w4a16.env
+│   │   └── rk3572/w4a16.env
 │   └── llm/minicpm5-2b/
+│       ├── rk1820/w4a16-1.2.0.env
 │       ├── rk1820/w4a16.env
 │       └── rk1828/w4a16.env
 └── runtime/
@@ -229,13 +246,15 @@ models/llm/<model-id>/<platform>/<quantization>.env
 
 Each definition records URLs, filenames, and SHA-256 checksums for the `.rknn`, `.weight`, tokenizer, and embedding artifacts. See [models/README.md](models/README.md) for the complete format.
 
-Use **Actions → Build model images** to build every definition, one model, or one exact platform and quantization.
+Use **Build model images** for RK182x and **Publish RK3572 model** for native packages. README-only pushes skip image builds.
 
 ## Limitations
 
 - RK182x hosts must run the version-matched RKNN3 transfer proxy.
 - RK182x containers require host networking to reach `@transfer_proxy3`.
 - RK1820 and RK1828 require their corresponding converted `.rknn` files.
+- MiniCPM5-1B was unreliable for tool calls. The 2B model guessed which light to operate on an ambiguous request. Confirm the device and action before execution.
+- MiniCPM-V is experimental and has no published package here.
 - MiniCPM5-2B is configured for RK182x. Gemma 4 E2B IT text inference is configured for RK3572. Qwen board tests currently fail with NPU timeouts; see the RK3572 validation report.
 - This project packages Rockchip's basic server and does not add a separate Python API layer.
 
