@@ -6,7 +6,7 @@ Run pre-converted RKNN3 LLM models on RK3572 boards and RK1820/RK1828 PCIe accel
 ![Platform](https://img.shields.io/badge/platform-Linux%20ARM64-blue)
 ![Project status](https://img.shields.io/badge/status-personal%20testing-orange)
 
-The ARM64 images bundle model files. Version 1.1.0 images include the server and runtime. Version 1.2.0 images mount the matching server and libraries from the host. Choose the image for your chip and installed runtime in the [model table](#configured-model-images).
+The ARM64 images bundle model files. Version 1.1.0 images include the server and runtime. Version 1.2.0 uses automatic setup on RK3572 and host runtime mounts on RK1820. Choose the image for your chip and installed runtime in the [model table](#configured-model-images).
 
 > [!IMPORTANT]
 > This repository **runs and packages pre-converted RKNN3 models**. Model conversion is performed with Rockchip's RKNN3 toolchain before using this project.
@@ -38,38 +38,23 @@ For 1B, replace the image with `ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-1
 
 ### Run MiniCPM5-1B on RK3572
 
-On the RK3572 host, run this once in Bash to download and verify the native 1.2.0 runtime in a new directory.
+On a board with the RK3572 NPU driver and Docker, run one command.
 
 ```bash
-(
-set -euo pipefail
-mkdir "$HOME/rknn3-native12"
-cd "$HOME/rknn3-native12"
-base=https://raw.githubusercontent.com/airockchip/rknn3-toolkit/141883c8e11b05ef4cca4a69d8a7572c4d855191/rknn3-runtime
-for path in rkllm3-server/bin/linux-aarch64/rkllm3-server rknn3-api/Linux/aarch64/librknn3_api{,_native}.so; do
-    curl -fsSL --retry 3 -O "$base/$path"
-done
-sha256sum -c <<'SUMS'
-e1c8d61a1c9b1b238381e78afdde40b8d469290983129a463af7598c6caf0a67  rkllm3-server
-571036f384a15fceccf142afed010fd5d18de588ed0d8622ed952d4ece776044  librknn3_api_native.so
-048aca2732984c98b1d2d9c0b06430fed2eaad82f4592fdad1638f5b536298c6  librknn3_api.so
-SUMS
-chmod 755 rkllm3-server
-)
-```
-
-Run the packaged image with read-only runtime mounts. The API listens on `http://127.0.0.1:8080`.
-
-```bash
-R="$HOME/rknn3-native12"
-docker run --rm --device=/dev/rknpu3 --device=/dev/dma_heap \
-  -v "$R/rkllm3-server:/usr/bin/rkllm3-server:ro" \
-  -v "$R/librknn3_api.so:/usr/lib/librknn3_api.so:ro" \
-  -v "$R/librknn3_api_native.so:/usr/lib/librknn3_api_native.so:ro" \
-  -e CORE_MASK=0x1 -e REASONING=off -e REASONING_FORMAT=deepseek \
+docker run -d --pull=always --name minicpm5 --restart unless-stopped \
+  --device=/dev/rknpu3 --device=/dev/dma_heap \
   -p 127.0.0.1:8080:8080 \
   ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-1b:rk3572-w4a16
 ```
+
+The image includes the weights. On first start each new container downloads
+about 7 MB from [Rockchip](https://github.com/airockchip/rknn3-toolkit/tree/141883c8e11b05ef4cca4a69d8a7572c4d855191/rknn3-runtime)
+and verifies SHA-256 before starting the server. Review the [RKNN SDK license](https://github.com/airockchip/rknn3-toolkit/blob/141883c8e11b05ef4cca4a69d8a7572c4d855191/LICENSE)
+before use. The container needs HTTPS access to raw.githubusercontent.com
+and a writable filesystem for setup. Restarts reuse the verified files.
+Use `docker logs minicpm5` to check progress and `curl -fsS http://127.0.0.1:8080/health` to check readiness.
+
+The defaults are `CORE_MASK=0x1`, `REASONING=off` and `REASONING_FORMAT=deepseek`.
 
 For Gemma 4 on RK3572, use the bundled 1.1.0 runtime.
 
@@ -97,7 +82,7 @@ For 1.1.0 images, the RK182x runtime is extracted from Rockchip's Debian package
 
 ## Bundled Versions
 
-These versions apply to the 1.1.0 images. The 1.2.0 launchers use host files as shown in [Quick Start](#quick-start).
+These versions apply to the 1.1.0 images. For 1.2.0, follow the chip-specific [Quick Start](#quick-start).
 
 - RKNN3 runtime: `v1.1.0`
 - RKLLM3 server: `v1.1.0p1`
@@ -109,7 +94,7 @@ The Toolkit version used to convert each model is stored in its model definition
 
 ### RK1820 and RK1828 with runtime 1.1.0
 
-For 1.2.0, use [Quick Start](#quick-start) and keep the installed 1.2.0 runtime.
+For 1.2.0, use [Quick Start](#quick-start) for your chip.
 
 - A Linux ARM64 host connected to an RK1820 or RK1828 PCIe accelerator
 - Docker Engine with permission to access `/dev`
@@ -151,7 +136,7 @@ ghcr.io/hanzo-huang/rkllm3-docker/<model-kind>/<model-id>:<platform>-<quantizati
 
 Use `ghcr.io/hanzo-huang/rkllm3-docker/llm/<image-id>:<tag>` with the exact tag above.
 The original 2B RK1820 and RK1828 packages share weights on 1.1.0 only.
-Keep the 1.2.0 files together and use the matching host runtime.
+RK1820 1.2.0 images require a matching host runtime.
 
 Model licenses and usage restrictions are determined by their original authors. Review them before deployment or redistribution.
 

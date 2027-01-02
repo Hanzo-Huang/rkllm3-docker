@@ -152,6 +152,13 @@ jobs:
           layer="$work/model-layer.tar.gz"
           tar -C "$ARTIFACT_DIR" --sort=name --mtime=@0 --owner=0 --group=0 --mode='u=rw,go=r' \
               --transform='s,^,app/models/,' -I "gzip -1" -cf "$layer" "${files[@]}"
+          if [[ $RKNN3_TOOLKIT_VERSION == 1.2.0 ]]; then
+              mkdir -p "$work/bootstrap/app"
+              install -m 0644 docker/native12.py "$work/bootstrap/app/native12.py"
+              tar -C "$work/bootstrap" --mtime=@0 --owner=0 --group=0 -czf "$work/native12.tar.gz" app/native12.py
+              args+=(--append "$work/native12.tar.gz" --entrypoint '/usr/local/bin/python3,/app/native12.py'
+                     --cmd serve --env REASONING_FORMAT=deepseek)
+          fi
           "$crane" mutate "$base" --platform linux/arm64 --append "$layer" \
               "${args[@]}" --env "MODEL_ALIAS=$MODEL_ALIAS" --env "EMBED_MMAP=${EMBED_MMAP:-1}" \
               --env "CTX_SIZE=${CTX_SIZE:-1024}" --env N_PREDICT=48 --env TEMPERATURE=0 --env REASONING=off \
