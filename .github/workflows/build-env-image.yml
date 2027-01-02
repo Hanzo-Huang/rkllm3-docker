@@ -9,6 +9,7 @@ on:
       - "docker/entrypoint.sh"
       - "runtime/**"
       - ".github/workflows/build-env-image.yml"
+      - "!**/README*"
 
 permissions:
   contents: read
