@@ -44,10 +44,11 @@ and a writable filesystem for setup. Restarts reuse the verified files.
 
 The API listens on the board at `127.0.0.1:8080`. Run these commands on
 the same board. Wait for `{"status":"ok"}` before sending a message.
-If setup takes longer than expected, check `docker logs --tail 30 minicpm5`.
+The check retries for up to four minutes. Connection resets can appear while
+the runtime downloads. For progress, run `docker logs --tail 30 minicpm5`.
 
 ```bash
-curl -fsS --retry 60 --retry-connrefused --retry-delay 2 http://127.0.0.1:8080/health
+curl -fsS --retry 120 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/health
 ```
 
 ```bash
