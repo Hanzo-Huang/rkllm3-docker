@@ -14,7 +14,7 @@ The ARM64 images bundle model files. Version 1.1.0 images include the server and
 > [!WARNING]
 > **Personal testing project:** This is not a stable release or a complete RKNN3 platform. Bugs, missing functions, API compatibility gaps, and breaking changes are expected. Verify everything on your own hardware before relying on it.
 
-**RK3572:** [Native runtime, Gemma 4 validation, and Docker usage](docs/rk3572.md).
+**RK3572** · [Native runtime and Docker setup](#run-minicpm5-1b-on-rk3572)
 
 **Start here:** [Quick Start](#quick-start) · [Use Your Own Model](#use-your-own-model) · [Development](#development)
 
@@ -22,7 +22,7 @@ The ARM64 images bundle model files. Version 1.1.0 images include the server and
 
 ### Run MiniCPM5-2B on RK1820 with runtime 1.2.0
 
-Use an ARM64 host with the RK1820 transfer proxy running and the [1.2.0 runtime files](docs/rk182x-host12.md) installed. This starts the packaged model on `127.0.0.1:18966`.
+Use an ARM64 host with the RK1820 transfer proxy running and the 1.2.0 runtime files installed. This starts the packaged model on `127.0.0.1:18966`.
 
 ```bash
 docker run --rm --network host --device=/dev/dma_heap \
@@ -38,9 +38,33 @@ For 1B, replace the image with `ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-1
 
 ### Run MiniCPM5-1B on RK3572
 
-Follow the [native 1.2 launcher guide](docs/rk3572.md#native-12-launcher) for the read-only runtime mounts.
-Set `IMAGE=ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-1b:rk3572-w4a16` and add
-`-e REASONING_FORMAT=deepseek` to the Docker command to suppress empty thinking tags.
+From a checkout of this repository, fetch the pinned ARM64 server and native libraries once. The downloader verifies SHA-256 checksums and requires a new directory.
+
+```bash
+bash docker/fetch-native12.sh "$HOME/rknn3-native12"
+```
+
+Run the packaged image with read-only runtime mounts. The API listens on `http://127.0.0.1:8080`.
+
+```bash
+R="$HOME/rknn3-native12"
+docker run --rm --device=/dev/rknpu3 --device=/dev/dma_heap \
+  -v "$R/rkllm3-server:/usr/bin/rkllm3-server:ro" \
+  -v "$R/librknn3_api.so:/usr/lib/librknn3_api.so:ro" \
+  -v "$R/librknn3_api_native.so:/usr/lib/librknn3_api_native.so:ro" \
+  -e CORE_MASK=0x1 -e REASONING=off -e REASONING_FORMAT=deepseek \
+  -p 127.0.0.1:8080:8080 \
+  ghcr.io/hanzo-huang/rkllm3-docker/llm/minicpm5-1b:rk3572-w4a16
+```
+
+For Gemma 4 on RK3572, use the bundled 1.1.0 runtime.
+
+```bash
+docker run --rm --device=/dev/rknpu3 --device=/dev/dma_heap \
+  -v /proc/device-tree/compatible:/proc/device-tree/compatible:ro \
+  -p 127.0.0.1:18080:8080 -e CORE_MASK=0x1 -e N_PREDICT=48 \
+  ghcr.io/hanzo-huang/rkllm3-docker/llm/gemma-4-e2b-it:rk3572-w4a16
+```
 
 ## Purpose
 
@@ -201,7 +225,6 @@ Additional server arguments can be appended after `serve`. See Rockchip's [`rkll
 │   ├── Dockerfile.model
 │   └── entrypoint.sh
 ├── models/
-│   ├── README.md
 │   ├── llm/minicpm5-1b/
 │   │   ├── rk1820/w4a16.env
 │   │   └── rk3572/w4a16.env
@@ -244,7 +267,7 @@ Create a definition using this path:
 models/llm/<model-id>/<platform>/<quantization>.env
 ```
 
-Each definition records URLs, filenames, and SHA-256 checksums for the `.rknn`, `.weight`, tokenizer, and embedding artifacts. See [models/README.md](models/README.md) for the complete format.
+Each definition records URLs, filenames, and SHA-256 checksums for the `.rknn`, `.weight`, tokenizer, and embedding artifacts. Use the corresponding `MODEL`, `WEIGHT`, `VOCAB` and `EMBED` fields in an existing definition as a template. For RK3572, pin `HF_REVISION` and set `VALIDATION_STATUS=passed` only after hardware testing. For 1.2.0, specify `HOST_RUNTIME_TAG` for the correct native or proxy launcher.
 
 Use **Build model images** for RK182x and **Publish RK3572 model** for native packages. README-only pushes skip image builds.
 
@@ -255,11 +278,9 @@ Use **Build model images** for RK182x and **Publish RK3572 model** for native pa
 - RK1820 and RK1828 require their corresponding converted `.rknn` files.
 - MiniCPM5-1B was unreliable for tool calls. The 2B model guessed which light to operate on an ambiguous request. Confirm the device and action before execution.
 - MiniCPM-V is experimental and has no published package here.
-- MiniCPM5-2B is configured for RK182x. Gemma 4 E2B IT text inference is configured for RK3572. Qwen board tests currently fail with NPU timeouts; see the RK3572 validation report.
+- MiniCPM5-2B is configured for RK182x. Gemma 4 E2B IT text inference is configured for RK3572. Qwen board tests currently fail with NPU timeouts.
 - This project packages Rockchip's basic server and does not add a separate Python API layer.
 
 ## Feedback
 
 Issues and test results are welcome in the GitHub repository. For RKNN3 conversion and runtime behavior, also consult Rockchip's [rknn3-toolkit](https://github.com/airockchip/rknn3-toolkit) and [rknn3-model-zoo](https://github.com/airockchip/rknn3-model-zoo).
-
-[RK182x host runtime 1.2.0 launcher](docs/rk182x-host12.md) uses read-only host mounts and a loopback listener.

@@ -8,3 +8,4 @@ models/**/*.bin
 models/**/*.gguf
 !models/.build/
 !models/.build/**
+review/

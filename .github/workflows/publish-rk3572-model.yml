@@ -82,4 +82,4 @@ jobs:
           BASE_TAG: ${{ inputs.base_tag || format('env-rk3572-{0}', github.event.workflow_run.head_sha) }}
           MODEL_ID: ${{ matrix.model_id }}
           QUANTIZATION: ${{ matrix.quantization }}
-        run: bash scripts/publish-rk3572-model.sh
+        run: bash docker/publish-rk3572-model.sh
